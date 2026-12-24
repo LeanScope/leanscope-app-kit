@@ -12,7 +12,11 @@ import type {
   MoveResult,
   PendingQuestion,
   PendingStep,
+  ServerInfoResponse,
+  SessionConfigResponse,
+  SessionEndedError,
   SessionEndingFrame,
+  SessionFailure,
   SessionRequest,
   SessionResponse,
   SpeakMode,
@@ -22,7 +26,7 @@ import type {
   StepComment,
   Step,
 } from './agent-server.types';
-import { LEANSCOPE_CONFIG, LEANSCOPE_FETCH, missingConfig } from './leanscope.config';
+import { LEANSCOPE_CONFIG, LEANSCOPE_FETCH, controllerUrlFor, diagnosticsUrlFor, missingConfig } from './leanscope.config';
 import { LeanScopeAuthService } from './leanscope-auth.service';
 import { LeanScopeLaunch } from './leanscope-launch.service';
 import { AppLauncher } from './app-launcher.service';
@@ -39,7 +43,7 @@ import { readSseFrames } from './sse-parser';
  * - `waiting`: created with `autoStart: false`; waits for `begin()`.
  * - `working`: the agents are at it.
  * - `asking`: waits for the user's answer (see `pendingQuestion`).
- * - `ended`: over (see `endReason`).
+ * - `ended`: over (see `endReason`; `endError` says why when the session failed).
  * - `error`: couldn't be created or lost its connection (see `error`).
  */
 export type SessionState =
@@ -88,6 +92,11 @@ export class LeanScopeSessionService {
   private readonly _session = signal<SessionResponse | null>(null);
   private readonly _error = signal<string | null>(null);
   private readonly _endReason = signal<EndReason | null>(null);
+  private readonly _endError = signal<SessionFailure | null>(null);
+  private readonly _notice = signal<string | null>(null);
+  private readonly _expiresAt = signal<string | null>(null);
+  private readonly _startedAt = signal<string | null>(null);
+  private readonly _serverVersion = signal<string | null>(null);
   private readonly _uploads = signal<Record<string, UploadState>>({});
   private readonly _actors = signal<ActorRef[]>([]);
   private readonly _choreoStack = signal<readonly ChoreoStackFrame[]>([]);
@@ -109,6 +118,24 @@ export class LeanScopeSessionService {
   readonly session = this._session.asReadonly();
   readonly error = this._error.asReadonly();
   readonly endReason = this._endReason.asReadonly();
+  /** Why the session failed (end reason `error`), as the server reported it; null otherwise. */
+  readonly endError = this._endError.asReadonly();
+  /**
+   * A problem the session reported (`error` frame) without ending; null when there is none.
+   * The same message is in `error`; this one the user can dismiss (`dismissNotice`).
+   */
+  readonly notice = this._notice.asReadonly();
+  /** When the session ends on its own (ISO-8601, from `GET …/config`); null: no limit or unknown. */
+  readonly expiresAt = this._expiresAt.asReadonly();
+  /** When the span `expiresAt` ends began (ISO-8601); null when unknown (older agent server). */
+  readonly startedAt = this._startedAt.asReadonly();
+  /** The running agent server's version (`GET <agentServerUrl>/`); null until known. */
+  readonly serverVersion = this._serverVersion.asReadonly();
+  /** The agent server UI's page with this session's server log; null without `agentUiUrl`. */
+  readonly diagnosticsUrl = computed(() => {
+    const session = this._session();
+    return session ? diagnosticsUrlFor(this.config, session.sessionToken) : null;
+  });
   /**
    * The repository's personas (guid, name, portrait), from the session's `actors` frame. Steps
    * name their speaker by guid only; this is how to show a name and a face for it.
@@ -266,14 +293,14 @@ export class LeanScopeSessionService {
       sessionId: '',
       sessionScenarioGuid: '',
       sessionToken: token,
-      controllerUrl: `${server}/api/v1/sessions/${encodeURIComponent(token)}`,
+      controllerUrl: controllerUrlFor(this.config, token),
       uiUrl: '',
       markdown: '',
     });
     this._state.set('waiting');
 
     await this.loadHistory(run);
-    if (run !== this.run || this._state() === 'error') return false;
+    if (run !== this.run || this._state() === 'error' || this._state() === 'ended') return false;
     this.follow(run);
     void this.refreshPending();
     return true;
@@ -501,6 +528,10 @@ export class LeanScopeSessionService {
     this._session.set(null);
     this._error.set(null);
     this._endReason.set(null);
+    this._endError.set(null);
+    this._notice.set(null);
+    this._expiresAt.set(null);
+    this._startedAt.set(null);
     this._uploads.set({});
     this._actors.set([]);
     this._choreoStack.set([]);
@@ -509,6 +540,11 @@ export class LeanScopeSessionService {
     this._answers.set(null);
     this._moveSupported.set(null);
     this.pending.clear();
+  }
+
+  /** Clears the notice of an `error` frame. */
+  dismissNotice(): void {
+    this._notice.set(null);
   }
 
   /** Calls `listener` with every SSE frame. Returns a function that removes it. */
@@ -520,6 +556,14 @@ export class LeanScopeSessionService {
   private async loadHistory(run: number): Promise<void> {
     const res = await this.call('/history');
     if (run !== this.run) return;
+    if (res?.status === 410) {
+      const ended = await endedFrom(res.clone());
+      if (run !== this.run) return;
+      if (ended) {
+        this.end(ended.endReason, ended.endError);
+        return;
+      }
+    }
     if (res?.status === 404 || res?.status === 410) {
       this.fail(
         res.status === 404
@@ -541,6 +585,8 @@ export class LeanScopeSessionService {
     const abort = new AbortController();
     this.abort = abort;
     void this.readTheme(run, session.controllerUrl);
+    void this.loadSessionConfig(run, session.controllerUrl);
+    void this.loadServerVersion();
 
     void (async () => {
       try {
@@ -553,9 +599,8 @@ export class LeanScopeSessionService {
           if (run !== this.run) return;
           this.handleFrame(frame);
         }
-        // The server closes the stream when the session is over.
-        if (run === this.run && this._state() !== 'ended')
-          this.end(this._endReason() ?? 'terminal');
+        // The stream closed without a `session_ending` frame: ask the server why.
+        if (run === this.run && this._state() !== 'ended') await this.settleUnannouncedEnd(run);
       } catch (err) {
         if (abort.signal.aborted || run !== this.run) return;
         if (this._state() !== 'ended')
@@ -596,14 +641,15 @@ export class LeanScopeSessionService {
       case 'session_ending': {
         const { reason, error } = frame.data as SessionEndingFrame;
         if (error?.message) this._error.set(error.message);
-        this.end(reason);
+        this.end(reason, failureOf(error));
         break;
       }
-      case 'error':
-        this._error.set(
-          (frame.data as { message?: string })?.message ?? 'The session reported an error.',
-        );
+      case 'error': {
+        const message = (frame.data as { message?: string })?.message ?? 'The session reported an error.';
+        this._error.set(message);
+        this._notice.set(message);
         break;
+      }
     }
   }
 
@@ -692,14 +738,20 @@ export class LeanScopeSessionService {
       do {
         this.refreshAgain = false;
         const res = await this.call('/steps/pending');
-        if (!res?.ok || run !== this.run) return;
+        if (!res || run !== this.run) return;
+        if (res.status === 410) {
+          const ended = await endedFrom(res);
+          if (run === this.run && ended) this.end(ended.endReason, ended.endError);
+          return;
+        }
+        if (!res.ok) return;
         const pending = (await res.json()) as PendingStep;
         if (run !== this.run || this._state() === 'ended' || this._state() === 'error') return;
         if (pending.status === 'asking' && pending.step) {
           this._pendingQuestion.set(this.withFacetGuid(pending.step));
           this._state.set('asking');
         } else if (pending.status === 'ended') {
-          this.end(pending.endReason ?? 'terminal');
+          this.end(pending.endReason ?? 'terminal', pending.endError);
         } else {
           this._pendingQuestion.set(null);
           if (this._state() === 'asking') this._state.set('working');
@@ -736,8 +788,70 @@ export class LeanScopeSessionService {
     }
   }
 
-  private end(reason: EndReason): void {
+  /** Reads the session's deadline from `GET …/config`. Optional information, so failures are ignored. */
+  private async loadSessionConfig(run: number, controllerUrl: string): Promise<void> {
+    try {
+      const res = await this.fetch(`${controllerUrl}/config`);
+      if (!res.ok || run !== this.run) return;
+      const config = (await res.json()) as SessionConfigResponse;
+      if (run !== this.run) return;
+      this._expiresAt.set(config.expiresAt ?? null);
+      this._startedAt.set(config.expiresAt ? (config.startedAt ?? null) : null);
+    } catch {
+      // No deadline shown.
+    }
+  }
+
+  /** Reads the server's version from `GET <agentServerUrl>/`, once. Failures are ignored. */
+  private async loadServerVersion(): Promise<void> {
+    if (this._serverVersion()) return;
+    try {
+      const res = await this.fetch(`${this.config.agentServerUrl.replace(/\/+$/, '')}/`, {
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) return;
+      const info = (await res.json()) as ServerInfoResponse;
+      if (typeof info.version === 'string') this._serverVersion.set(info.version);
+    } catch {
+      // Version stays unknown.
+    }
+  }
+
+  /**
+   * The event stream closed, but no `session_ending` frame said why. Asks `GET …/steps/pending`
+   * once: the session may still answer `ended` with its reason, or `410` once its processes are
+   * gone. If neither says why, the end is `connection-closed`, not a normal end.
+   */
+  private async settleUnannouncedEnd(run: number): Promise<void> {
+    const session = this._session();
+    if (!session) return;
+    try {
+      const res = await this.fetch(`${session.controllerUrl}/steps/pending`);
+      if (run !== this.run || this._state() === 'ended') return;
+      if (res.ok) {
+        const pending = (await res.json()) as PendingStep;
+        if (run !== this.run) return;
+        if (pending.status === 'ended') {
+          this.end(pending.endReason ?? 'terminal', pending.endError);
+          return;
+        }
+      } else if (res.status === 410) {
+        const ended = await endedFrom(res);
+        if (run !== this.run) return;
+        if (ended) {
+          this.end(ended.endReason, ended.endError);
+          return;
+        }
+      }
+    } catch {
+      // Unreachable: the cause stays unknown.
+    }
+    if (run === this.run && this._state() !== 'ended') this.end(this._endReason() ?? 'connection-closed');
+  }
+
+  private end(reason: EndReason, error?: SessionFailure | null): void {
     this._endReason.set(reason);
+    this._endError.set(error ?? null);
     this._pendingQuestion.set(null);
     this._state.set('ended');
     this.abort?.abort();
@@ -748,6 +862,23 @@ export class LeanScopeSessionService {
     this._state.set('error');
     this.abort?.abort();
   }
+}
+
+/** The cause in a `410 session-ended` body; null for any other body. */
+async function endedFrom(res: Response): Promise<{ endReason: EndReason; endError?: SessionFailure } | null> {
+  try {
+    const body = (await res.json()) as Partial<SessionEndedError>;
+    if (body.error?.code !== 'session-ended') return null;
+    return { endReason: body.error.endReason ?? 'terminal', endError: body.error.endError };
+  } catch {
+    return null;
+  }
+}
+
+/** The failure of a `session_ending` frame, when it names one. */
+function failureOf(error: { code?: string; message?: string } | null | undefined): SessionFailure | null {
+  if (!error?.code && !error?.message) return null;
+  return { code: error.code ?? 'error', message: error.message ?? '' };
 }
 
 /** The `error.code` of a refusal, when it has one. */

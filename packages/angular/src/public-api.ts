@@ -12,5 +12,8 @@ export * from './leanscope-session.service';
 export * from './leanscope.config';
 export * from './pending-uploads';
 export * from './repository-resources.service';
+export * from './session-countdown';
+export * from './session-handoff';
+export * from './session-mcp';
 export * from './session-model';
 export * from './sse-parser';

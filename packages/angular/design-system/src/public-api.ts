@@ -8,3 +8,4 @@ export { DsRoleBadge, inkOn } from './components/role-badge';
 export { DsSkeleton } from './components/skeleton';
 export { DsStatus, type DsStatusState } from './components/status';
 export * from './brand.service';
+export * from './echarts-theme';

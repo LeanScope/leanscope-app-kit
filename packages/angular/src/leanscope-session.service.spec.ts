@@ -454,6 +454,69 @@ describe('LeanScopeSessionService', () => {
     await vi.waitFor(() => expect(service.state()).toBe('ended'));
     expect(service.endReason()).toBe('error');
     expect(service.error()).toBe('no credits');
+    expect(service.endError()).toEqual({ code: 'llm-billing', message: 'no credits' });
+  });
+
+  it('calls an end nobody announced a closed connection', async () => {
+    const { server, service } = setup();
+    await service.start();
+    server.close();
+    await vi.waitFor(() => expect(service.state()).toBe('ended'));
+    expect(service.endReason()).toBe('connection-closed');
+  });
+
+  it('takes the cause of an unannounced end from the server when it still knows it', async () => {
+    const { server, service } = setup();
+    await service.start();
+    await vi.waitFor(() => expect(server.calls.some((c) => c.url === `${CONTROLLER}/steps/pending`)).toBe(true));
+    server.setPending({ status: 'ended', endReason: 'expired', endError: { code: 'x', message: 'y' } });
+    server.close();
+    await vi.waitFor(() => expect(service.state()).toBe('ended'));
+    expect(service.endReason()).toBe('expired');
+    expect(service.endError()).toEqual({ code: 'x', message: 'y' });
+  });
+
+  it('ends with the cause when the session it attaches to is gone (410 session-ended)', async () => {
+    const server = fakeServer();
+    const base = server.fetchFn.getMockImplementation()!;
+    server.fetchFn.mockImplementation(async (input, init) =>
+      String(input) === `${CONTROLLER}/history`
+        ? json({ error: { code: 'session-ended', message: 'over', endReason: 'expired' } }, 410)
+        : base(input, init),
+    );
+    const { service } = setup(server);
+    expect(await service.attach('tok')).toBe(false);
+    expect(service.state()).toBe('ended');
+    expect(service.endReason()).toBe('expired');
+  });
+
+  it('reads the session deadline and the server version, and builds the log link', async () => {
+    const server = fakeServer();
+    const base = server.fetchFn.getMockImplementation()!;
+    server.fetchFn.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === `${CONTROLLER}/config`) return json({ expiresAt: '2030-01-01T00:10:00Z', startedAt: '2030-01-01T00:00:00Z' });
+      if (url === `${SERVER}/`) return json({ name: 'agent-server', version: '0.216.0' });
+      return base(input, init);
+    });
+    const { service } = setup(server, { ...config, agentUiUrl: 'https://ui.example/' });
+    await service.start();
+    await vi.waitFor(() => expect(service.serverVersion()).toBe('0.216.0'));
+    expect(service.expiresAt()).toBe('2030-01-01T00:10:00Z');
+    expect(service.startedAt()).toBe('2030-01-01T00:00:00Z');
+    expect(service.diagnosticsUrl()).toBe('https://ui.example/?sessionToken=tok&variant=diagnostics');
+    service.stop();
+    expect(service.expiresAt()).toBeNull();
+  });
+
+  it('keeps an error frame as a notice the user can dismiss', async () => {
+    const { server, service } = setup();
+    await service.start();
+    server.emit('error', { message: 'a tool failed' });
+    await vi.waitFor(() => expect(service.notice()).toBe('a tool failed'));
+    service.dismissNotice();
+    expect(service.notice()).toBeNull();
+    service.stop();
   });
 
   it('lists, adds and removes the comments on a recorded step, on the session token', async () => {
