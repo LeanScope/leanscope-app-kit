@@ -1,4 +1,4 @@
-name: Release @leanscope/app-kit-angular
+name: Release
 
 on:
   push:

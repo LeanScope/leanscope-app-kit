@@ -5,22 +5,22 @@
     "packageManager": "npm",
     "analytics": false
   },
-  "newProjectRoot": "projects",
+  "newProjectRoot": "packages",
   "projects": {
     "app-kit-angular": {
       "projectType": "library",
-      "root": "projects/app-kit-angular",
-      "sourceRoot": "projects/app-kit-angular",
+      "root": "packages/angular",
+      "sourceRoot": "packages/angular",
       "prefix": "ls",
       "architect": {
         "build": {
           "builder": "@angular/build:ng-packagr",
           "configurations": {
             "production": {
-              "tsConfig": "projects/app-kit-angular/tsconfig.lib.prod.json"
+              "tsConfig": "packages/angular/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/app-kit-angular/tsconfig.lib.json"
+              "tsConfig": "packages/angular/tsconfig.lib.json"
             }
           },
           "defaultConfiguration": "production"
@@ -28,7 +28,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "tsConfig": "projects/app-kit-angular/tsconfig.spec.json",
+            "tsConfig": "packages/angular/tsconfig.spec.json",
             "include": [
               "**/*.spec.ts"
             ]
