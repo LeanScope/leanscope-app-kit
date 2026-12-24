@@ -1,65 +1,38 @@
-# @leanscope/app-kit-angular
+# LeanScope App Kit
 
-Build Angular apps on LeanScope choreos. The kit holds everything an app needs that is not about
-its own domain: it talks to the LeanScope Agent Server, signs the user in, launches an app
-resource, binds screens to the session and brings a brandable design system.
+Build apps on LeanScope choreos. The kit holds everything an app needs that is not about its own
+domain: it talks to the LeanScope Agent Server, signs the user in, launches an app resource, binds
+screens to the session and brings a brandable design system.
 
-Requires Angular 22 and LeanScope Agent Server 0.216.0 or newer.
+One repository, one package per UI framework, plus what they share:
 
-## Entry points
+| Folder | Package | State |
+|---|---|---|
+| [`packages/angular`](packages/angular) | `@leanscope/app-kit-angular` | 1.0.0-rc.0 |
+| `packages/react` | `@leanscope/app-kit-react` | planned |
+| `packages/core` | `@leanscope/app-kit-core`: what no framework owns (the agent server's types, SSE parser, answer fields, app address, design tokens) | planned; split off when the second framework needs it |
+| `packages/utils` | `@leanscope/app-kit-utils`: the build scripts of an app (settings from `.env`, site layout, brand check) | planned |
 
-| Import | What it holds |
-|---|---|
-| `@leanscope/app-kit-angular` | `provideLeanScope`, `LeanScopeSessionService`, `LeanScopeAuthService`, `authGuard`, `LeanScopeLaunch`, `AppAddress`, `AppLauncherService`, `LeanScopeAppsService`, `RepositoryResourcesService`, the agent server's types, answer fields, pending uploads, the session model |
-| `@leanscope/app-kit-angular/binding` | `provideSessionBinding`, `LeanScopeSessionBinding`: which area of a screen stands for which choreo, which slot for which field |
-| `@leanscope/app-kit-angular/ui` | `ls-pending-step-form`, `ls-support-widget`, `ls-sync-notice`, `[lsArea]`, the transcript |
-| `@leanscope/app-kit-angular/design-system` | `DsButton`, `DsChip`, `DsIcon`, `DsMarkdown`, `DsStatus`, … and `BrandService` with its `BRAND_ID` token |
-| `@leanscope/app-kit-angular/styles/tokens` | the design tokens (Sass): `@use '@leanscope/app-kit-angular/styles/tokens';` |
+The packages are released together, under one version.
 
-## Use
-
-```ts
-// app.config.ts
-import { provideLeanScope } from '@leanscope/app-kit-angular';
-import { BRAND_ID, BrandService } from '@leanscope/app-kit-angular/design-system';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideLeanScope(environment.leanscope),
-    { provide: BRAND_ID, useValue: 'default' }, // a folder under public/brands/
-    provideAppInitializer(() => inject(BrandService).init()),
-  ],
-};
-```
-
-`dompurify` and `marked` are peer dependencies (the markdown component uses them).
+Not to be confused with the [LeanScope Agent Kit](https://github.com/LeanScope/leanscope-agent-kit):
+that is the plugin for the coding agent that helps you build; the app kit is what the app runs on.
 
 ## Install
 
-From npm, once it is published there:
-
-```sh
-npm install @leanscope/app-kit-angular
-```
-
-Until then, from the file of a GitHub release (no registry needed):
-
-```sh
-npm install https://github.com/LeanScope/leanscope-app-kit-angular/releases/download/v1.0.0-rc.0/leanscope-app-kit-angular-1.0.0-rc.0.tgz
-```
-
-The starter [angular-example-quickstart](https://github.com/LeanScope/angular-example-quickstart)
-shows an app built on it.
+See the package's own page, e.g. [`packages/angular`](packages/angular/README.md). The starter
+[angular-example-quickstart](https://github.com/LeanScope/angular-example-quickstart) shows an app
+built on it.
 
 ## Work on the kit
 
 ```sh
 npm install
 npm test -- --watch=false   # the unit tests
-npm run build               # the package, in dist/app-kit-angular
+npm run build               # the Angular package, in dist/app-kit-angular
 ```
 
-The sources are in `projects/app-kit-angular/`: `src/` (the main entry point), `binding/`, `ui/`,
+The Angular sources are in `packages/angular/`: `src/` (the main entry point), `binding/`, `ui/`,
 `design-system/` and `styles/`. An entry point imports another one by its package name
 (`@leanscope/app-kit-angular/binding`), never by a relative path.
 
@@ -67,9 +40,9 @@ To try an unpublished build in an app: `npm run pack`, then `npm install <path t
 
 ## Release
 
-Set the version in `projects/app-kit-angular/package.json` and note it in `RELEASES.md`, then push
-a tag `v<version>`. The workflow tests, builds, attaches the package to a GitHub release and, when
-the repository has the secret `NPM_TOKEN`, publishes it to npm.
+Set the version in `packages/angular/package.json` and note it in `RELEASES.md`, then push a tag
+`v<version>`. The workflow tests, builds, attaches the package to a GitHub release and, when the
+repository has the secret `NPM_TOKEN`, publishes it to npm.
 
 ## License
 

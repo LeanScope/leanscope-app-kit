@@ -1,5 +1,13 @@
 # Release notes
 
+## Repository layout — 2026-12-24
+
+The repository is now `leanscope-app-kit` (before: `leanscope-app-kit-angular`) and holds one
+package per UI framework under `packages/`. The Angular package moved from
+`projects/app-kit-angular` to `packages/angular`; its name, version and API are unchanged. The
+release file is now at
+`https://github.com/LeanScope/leanscope-app-kit/releases/download/v1.0.0-rc.0/leanscope-app-kit-angular-1.0.0-rc.0.tgz`.
+
 ## 1.0.0-rc.0 — 2026-12-24
 
 The first cut of the package: the generic LeanScope code of

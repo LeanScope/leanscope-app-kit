@@ -5,8 +5,8 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LeanScope/leanscope-app-kit-angular.git",
-    "directory": "projects/app-kit-angular"
+    "url": "git+https://github.com/LeanScope/leanscope-app-kit.git",
+    "directory": "packages/angular"
   },
   "peerDependencies": {
     "@angular/common": "^22.2.0",

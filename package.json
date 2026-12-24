@@ -1,8 +1,8 @@
 {
-  "name": "leanscope-app-kit-angular",
+  "name": "leanscope-app-kit",
   "version": "1.0.0-rc.0",
   "private": true,
-  "description": "Workspace of the package @leanscope/app-kit-angular (projects/app-kit-angular).",
+  "description": "Workspace of the LeanScope App Kit: one package per UI framework under packages/ (so far @leanscope/app-kit-angular).",
   "scripts": {
     "ng": "ng",
     "build": "ng build app-kit-angular",
