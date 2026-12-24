@@ -1,0 +1,29 @@
+{
+  "name": "@leanscope/app-kit-angular",
+  "version": "1.0.0-rc.0",
+  "description": "Build Angular apps on LeanScope choreos: session, login, launch, session binding, generic UI and a brandable design system.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LeanScope/leanscope-app-kit-angular.git",
+    "directory": "projects/app-kit-angular"
+  },
+  "peerDependencies": {
+    "@angular/common": "^22.2.0",
+    "@angular/core": "^22.2.0",
+    "@angular/forms": "^22.2.0",
+    "@angular/router": "^22.2.0",
+    "dompurify": "^3.4.0",
+    "marked": "^18.0.0"
+  },
+  "dependencies": {
+    "tslib": "^2.3.0"
+  },
+  "exports": {
+    "./styles/tokens": {
+      "sass": "./styles/_tokens.scss",
+      "default": "./styles/_tokens.scss"
+    }
+  },
+  "sideEffects": false
+}

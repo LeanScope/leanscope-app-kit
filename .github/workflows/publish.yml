@@ -1,0 +1,41 @@
+name: Release @leanscope/app-kit-angular
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+    permissions:
+      contents: write # the release
+      id-token: write # npm provenance
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm test -- --watch=false
+      - run: npm run build
+      - name: The tag names the version in package.json
+        run: test "v$(node -p "require('./dist/app-kit-angular/package.json').version")" = "$GITHUB_REF_NAME"
+      - name: Pack
+        run: npm pack
+        working-directory: dist/app-kit-angular
+      # The package as a file of the GitHub release: installable by URL, without a registry.
+      - name: Attach the package to the release
+        run: gh release create "$GITHUB_REF_NAME" dist/app-kit-angular/*.tgz --title "$GITHUB_REF_NAME" --generate-notes $(case "$GITHUB_REF_NAME" in *-*) echo --prerelease;; esac)
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # npm, once the @leanscope organisation and the NPM_TOKEN secret exist.
+      - name: Publish to npm
+        if: ${{ env.NPM_TOKEN != '' }}
+        run: npm publish --access public --provenance
+        working-directory: dist/app-kit-angular
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
