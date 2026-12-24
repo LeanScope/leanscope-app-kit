@@ -1,5 +1,14 @@
 # Release notes
 
+## 1.0.0-rc.2 — 2026-12-24
+
+- **New package `@leanscope/app-kit-utils`:** the build scripts every app had copied
+  (`scripts/run-ng.mjs`, `sync-env.mjs`, `check-brand.mjs`, `check-token.mjs`,
+  `update-plugin.mjs`), as the commands `leanscope-ng`, `leanscope-env`, `leanscope-check-brand`,
+  `leanscope-check-token` and `leanscope-update-plugin`. They work on the folder they run in.
+  `@leanscope/app-kit-utils/env` exports the `.env` reading for an app's own scripts.
+- `@leanscope/app-kit-angular` is unchanged; it carries the same version.
+
 ## 1.0.0-rc.1 — 2026-12-24
 
 What the data dashboard had built on top of its own copy of the generic code, now for every app.

@@ -8,10 +8,10 @@ One repository, one package per UI framework, plus what they share:
 
 | Folder | Package | State |
 |---|---|---|
-| [`packages/angular`](packages/angular) | `@leanscope/app-kit-angular` | 1.0.0-rc.1 |
+| [`packages/angular`](packages/angular) | `@leanscope/app-kit-angular` | 1.0.0-rc.2 |
 | `packages/react` | `@leanscope/app-kit-react` | planned |
 | `packages/core` | `@leanscope/app-kit-core`: what no framework owns (the agent server's types, SSE parser, answer fields, app address, design tokens) | planned; split off when the second framework needs it |
-| `packages/utils` | `@leanscope/app-kit-utils`: the build scripts of an app (settings from `.env`, site layout, brand check) | planned |
+| [`packages/utils`](packages/utils) | `@leanscope/app-kit-utils`: the build scripts of an app as commands (settings from `.env`, site layout, brand check, token check) | 1.0.0-rc.2 |
 
 The packages are released together, under one version.
 
@@ -28,7 +28,8 @@ built on it.
 
 ```sh
 npm install
-npm test -- --watch=false   # the unit tests
+npm test -- --watch=false   # the unit tests of the Angular package
+npm run test:utils          # the tests of the utils package
 npm run build               # the Angular package, in dist/app-kit-angular
 ```
 
@@ -36,13 +37,15 @@ The Angular sources are in `packages/angular/`: `src/` (the main entry point), `
 `design-system/` and `styles/`. An entry point imports another one by its package name
 (`@leanscope/app-kit-angular/binding`), never by a relative path.
 
-To try an unpublished build in an app: `npm run pack`, then `npm install <path to the .tgz>` there.
+To try an unpublished build in an app: `npm run pack` (both package files land in `dist/`), then
+`npm install <path to the .tgz>` there.
 
 ## Release
 
-Set the version in `packages/angular/package.json` and note it in `RELEASES.md`, then push a tag
-`v<version>`. The workflow tests, builds, attaches the package to a GitHub release and, when the
-repository has the secret `NPM_TOKEN`, publishes it to npm.
+Set the same version in `packages/angular/package.json`, `packages/utils/package.json` and the
+root `package.json`, note it in `RELEASES.md`, then push a tag `v<version>`. The workflow tests,
+builds, attaches both package files to a GitHub release and, when the repository has the secret
+`NPM_TOKEN`, publishes them to npm.
 
 ## License
 
