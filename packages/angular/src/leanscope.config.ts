@@ -47,6 +47,24 @@ export function provideLeanScope(config: LeanScopeConfig): EnvironmentProviders 
   return makeEnvironmentProviders([{ provide: LEANSCOPE_CONFIG, useValue: config }]);
 }
 
+/** `<agentServerUrl>/api/v1/sessions/<sessionToken>`: the base of every session route. */
+export function controllerUrlFor(config: Pick<LeanScopeConfig, 'agentServerUrl'>, sessionToken: string): string {
+  return `${config.agentServerUrl.trim().replace(/\/+$/, '')}/api/v1/sessions/${encodeURIComponent(sessionToken)}`;
+}
+
+/**
+ * The agent server UI's page with the server log of one session: the session URL plus
+ * `variant=diagnostics`. Null when `agentUiUrl` is not configured.
+ */
+export function diagnosticsUrlFor(config: Pick<LeanScopeConfig, 'agentUiUrl'>, sessionToken: string): string | null {
+  const base = config.agentUiUrl?.trim();
+  if (!base || !sessionToken) return null;
+  const url = new URL(base.replace(/\/+$/, '') + '/');
+  url.searchParams.set('sessionToken', sessionToken);
+  url.searchParams.set('variant', 'diagnostics');
+  return url.toString();
+}
+
 /** What is missing before a session can start, as hints for the user. Empty when ready. */
 export function missingConfig(config: LeanScopeConfig): string[] {
   const missing: string[] = [];

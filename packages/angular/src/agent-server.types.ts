@@ -231,8 +231,51 @@ export interface AnswerPropertySchema {
   [key: string]: unknown;
 }
 
+/**
+ * Why a session ended. `error`: the engine failed (see `SessionFailure`). `connection-closed` is
+ * the app's own: the event stream closed and the server could no longer say why.
+ */
 export type EndReason =
-  'terminal' | 'infinite-loop' | 'choreo-structure-changed' | 'composed-turn-refused' | string;
+  | 'terminal'
+  | 'infinite-loop'
+  | 'choreo-structure-changed'
+  | 'composed-turn-refused'
+  | 'expired'
+  | 'error'
+  | 'connection-closed'
+  | string;
+
+/** Why a session failed (end reason `error`). The message is sanitized by the server. */
+export interface SessionFailure {
+  /** `llm-billing` | `llm-auth` | `llm-rate-limit` | `llm-unavailable` | `engine-crashed` | … */
+  code: string;
+  message: string;
+}
+
+/** Body of a `410` from a session route: the session is over, and why. */
+export interface SessionEndedError {
+  error: {
+    code: 'session-ended';
+    message: string;
+    endReason: EndReason;
+    endError?: SessionFailure;
+    endedAt?: string;
+  };
+}
+
+/** `GET {controllerUrl}/config`, the parts an app reads of a running session. */
+export interface SessionConfigResponse {
+  /** When the session ends on its own (ISO-8601). Absent: it does not expire. */
+  expiresAt?: string;
+  /** When the span `expiresAt` ends began: session start or last resume (agent server 0.149.0+). */
+  startedAt?: string;
+}
+
+/** `GET <agentServerUrl>/`: the server's identity. */
+export interface ServerInfoResponse {
+  name?: string;
+  version?: string;
+}
 
 /** Response of `GET …/steps/pending`. */
 export interface PendingStep {
@@ -241,6 +284,8 @@ export interface PendingStep {
   step?: PendingQuestion;
   /** Present exactly when `status` is `ended`. */
   endReason?: EndReason;
+  /** Present when `endReason` is `error`. */
+  endError?: SessionFailure;
 }
 
 export interface PendingQuestion {

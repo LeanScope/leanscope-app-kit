@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, InjectionToken, inject, isDevMode, signal } from '@angular/core';
+import { buildEchartsTheme, cssColorToRgb, type BrandChartTheme } from './echarts-theme';
 
 /**
  * The id of the app's brand pack under public/brands/ (the app provides its APP_BRAND setting).
@@ -54,10 +55,13 @@ export class BrandService {
   private readonly brandId = inject(BRAND_ID);
   private readonly _brand = signal<Brand>(FALLBACK);
   private readonly _busyLine = signal<BusyLine | null>(null);
+  private readonly _version = signal(0);
 
   readonly brand = this._brand.asReadonly();
   /** The brand's busy line; null while it loads or when the brand has none that can be read. */
   readonly busyLine = this._busyLine.asReadonly();
+  /** Bumped when a brand's CSS is in place; charts re-create their theme on change. */
+  readonly version = this._version.asReadonly();
 
   /** Called once at startup (provideAppInitializer). Never fails the app: falls back to default. */
   async init(): Promise<void> {
@@ -78,6 +82,13 @@ export class BrandService {
     const [, busyLine] = await Promise.all([this.loadCss(brand.id), this.loadBusyLine(brand.busyLine)]);
     this._busyLine.set(busyLine);
     this._brand.set(brand);
+    this._version.update((v) => v + 1);
+  }
+
+  /** The ECharts theme for the current brand, read from the live CSS variables. */
+  chartTheme(): BrandChartTheme {
+    const style = this.doc.defaultView?.getComputedStyle(this.doc.documentElement);
+    return buildEchartsTheme((token) => style?.getPropertyValue(token) ?? '', cssColorToRgb);
   }
 
   private setFavicon(href: string | undefined): void {

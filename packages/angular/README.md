@@ -10,10 +10,10 @@ Requires Angular 22 and LeanScope Agent Server 0.216.0 or newer.
 
 | Import | What it holds |
 |---|---|
-| `@leanscope/app-kit-angular` | `provideLeanScope`, `LeanScopeSessionService`, `LeanScopeAuthService`, `authGuard`, `LeanScopeLaunch`, `AppAddress`, `AppLauncherService`, `LeanScopeAppsService`, `RepositoryResourcesService`, the agent server's types, answer fields, pending uploads, the session model |
+| `@leanscope/app-kit-angular` | `provideLeanScope`, `LeanScopeSessionService`, `LeanScopeAuthService`, `authGuard`, `LeanScopeLaunch`, `AppAddress`, `AppLauncherService`, `LeanScopeAppsService`, `RepositoryResourcesService`, `SessionMcpGateway` (the session's MCP servers), the session countdown and handoff link, the agent server's types, answer fields, pending uploads, the session model |
 | `@leanscope/app-kit-angular/binding` | `provideSessionBinding`, `LeanScopeSessionBinding`: which area of a screen stands for which choreo, which slot for which field |
-| `@leanscope/app-kit-angular/ui` | `ls-pending-step-form`, `ls-support-widget`, `ls-sync-notice`, `[lsArea]`, the transcript |
-| `@leanscope/app-kit-angular/design-system` | `DsButton`, `DsChip`, `DsIcon`, `DsMarkdown`, `DsStatus`, … and `BrandService` with its `BRAND_ID` token |
+| `@leanscope/app-kit-angular/ui` | `ls-pending-step-form`, `ls-support-widget`, `ls-sync-notice`, `[lsArea]`, `[lsSessionLed]`, `ls-session-donut`, the transcript |
+| `@leanscope/app-kit-angular/design-system` | `DsButton`, `DsChip`, `DsIcon`, `DsMarkdown`, `DsStatus`, … and `BrandService` with its `BRAND_ID` token and the brand's ECharts theme |
 | `@leanscope/app-kit-angular/styles/tokens` | the design tokens (Sass): `@use '@leanscope/app-kit-angular/styles/tokens';` |
 
 ## Use
@@ -32,7 +32,8 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
-`dompurify` and `marked` are peer dependencies (the markdown component uses them).
+`dompurify` and `marked` are peer dependencies (the markdown component uses them). `qrcode` is an
+optional one: with it, `[lsSessionLed]` shows a QR code that opens the session on a phone.
 
 ## Install
 
@@ -45,7 +46,7 @@ npm install @leanscope/app-kit-angular
 Until then, from the file of a GitHub release (no registry needed):
 
 ```sh
-npm install https://github.com/LeanScope/leanscope-app-kit/releases/download/v1.0.0-rc.0/leanscope-app-kit-angular-1.0.0-rc.0.tgz
+npm install https://github.com/LeanScope/leanscope-app-kit/releases/download/v1.0.0-rc.1/leanscope-app-kit-angular-1.0.0-rc.1.tgz
 ```
 
 The starter [angular-example-quickstart](https://github.com/LeanScope/angular-example-quickstart)

@@ -1,6 +1,6 @@
 {
   "name": "leanscope-app-kit",
-  "version": "1.0.0-rc.0",
+  "version": "1.0.0-rc.1",
   "private": true,
   "description": "Workspace of the LeanScope App Kit: one package per UI framework under packages/ (so far @leanscope/app-kit-angular).",
   "scripts": {
@@ -20,11 +20,13 @@
     "@angular/forms": "^22.2.0",
     "@angular/platform-browser": "^22.2.0",
     "@angular/router": "^22.2.0",
+    "@types/qrcode": "^1.5.6",
     "dompurify": "^3.5.2",
     "jsdom": "^30.0.0",
     "marked": "^18.4.4",
     "ng-packagr": "^22.2.0",
     "prettier": "^3.8.1",
+    "qrcode": "^1.5.4",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "typescript": "~6.0.2",

@@ -8,7 +8,7 @@ One repository, one package per UI framework, plus what they share:
 
 | Folder | Package | State |
 |---|---|---|
-| [`packages/angular`](packages/angular) | `@leanscope/app-kit-angular` | 1.0.0-rc.0 |
+| [`packages/angular`](packages/angular) | `@leanscope/app-kit-angular` | 1.0.0-rc.1 |
 | `packages/react` | `@leanscope/app-kit-react` | planned |
 | `packages/core` | `@leanscope/app-kit-core`: what no framework owns (the agent server's types, SSE parser, answer fields, app address, design tokens) | planned; split off when the second framework needs it |
 | `packages/utils` | `@leanscope/app-kit-utils`: the build scripts of an app (settings from `.env`, site layout, brand check) | planned |

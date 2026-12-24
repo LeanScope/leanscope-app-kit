@@ -1,5 +1,28 @@
 # Release notes
 
+## 1.0.0-rc.1 — 2026-12-24
+
+What the data dashboard had built on top of its own copy of the generic code, now for every app.
+
+- **Why and when a session ends.** `LeanScopeSessionService` gains `endError` (the failure behind
+  end reason `error`), `expiresAt` and `startedAt` (`GET …/config`), `serverVersion` and
+  `diagnosticsUrl` (the session's server log in the agent server UI). A `410 session-ended` on
+  attach ends the session with its cause instead of failing.
+- **Changed:** an event stream that closes without a `session_ending` frame no longer counts as a
+  normal end. The service asks the server once; if it cannot say why, the end reason is
+  `connection-closed` (before: `terminal`).
+- `notice` / `dismissNotice()`: the message of an `error` frame, dismissible. `error` still
+  carries it too.
+- `SessionMcpGateway`: the MCP servers a session reaches (`{controllerUrl}/mcp`), without an MCP
+  token in the app.
+- `formatSessionCountdown`, `sessionRemainingFraction`, `sessionHandoffUrl`, `isLoopbackUrl`,
+  `controllerUrlFor`, `diagnosticsUrlFor`.
+- `…/ui`: `[lsSessionLed]` (countdown, QR code to continue on a phone, versions, Shift-click to the
+  server log; English or German by the configured locale) and `ls-session-donut`. `qrcode` is an
+  optional peer dependency.
+- `…/design-system`: `BrandService.chartTheme()` and `version`, `buildEchartsTheme`,
+  `cssColorToRgb`.
+
 ## Repository layout — 2026-12-24
 
 The repository is now `leanscope-app-kit` (before: `leanscope-app-kit-angular`) and holds one
