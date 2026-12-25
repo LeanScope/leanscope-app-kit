@@ -104,3 +104,68 @@ describe('chat examples', () => {
     expect(host.closed).toBe(true);
   });
 });
+
+@Component({
+  imports: [LsChatComposer],
+  template: `
+    <ls-chat-composer
+      [(text)]="draft"
+      [context]="context()"
+      [dropActive]="dragging()"
+      dropType="application/x-test"
+      dropHint="Drop here"
+      (clearContext)="context.set(null)"
+      (dropped)="drops = drops + 1"
+    />
+  `,
+})
+class DropHost {
+  readonly draft = signal('Why?');
+  readonly context = signal<string | null>('Refers to: chart 1');
+  readonly dragging = signal(false);
+  readonly composer = viewChild.required(LsChatComposer);
+  drops = 0;
+}
+
+describe('chat composer, context and drop target', () => {
+  async function setupDrop() {
+    TestBed.configureTestingModule({});
+    const fixture = TestBed.createComponent(DropHost);
+    await fixture.whenStable();
+    return { fixture, host: fixture.componentInstance, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('shows what the question refers to and lets the user remove it', async () => {
+    const { fixture, host, el } = await setupDrop();
+    expect(el.querySelector('.context')!.textContent).toContain('Refers to: chart 1');
+    el.querySelector<HTMLButtonElement>('.context button')!.click();
+    await fixture.whenStable();
+    expect(host.context()).toBeNull();
+    expect(el.querySelector('.context')).toBeNull();
+  });
+
+  it('offers itself while something is dragged, and reports the drop', async () => {
+    const { fixture, host, el } = await setupDrop();
+    const form = el.querySelector('form')!;
+    expect(form.classList).not.toContain('drop-ready');
+    host.dragging.set(true);
+    await fixture.whenStable();
+    expect(form.classList).toContain('drop-ready');
+    expect(el.querySelector('.drop-label')!.textContent).toContain('Drop here');
+    const drop = new Event('drop', { bubbles: true, cancelable: true });
+    form.dispatchEvent(drop);
+    expect(drop.defaultPrevented).toBe(true);
+    expect(host.drops).toBe(1);
+  });
+
+  it('ignores a drop while nothing it takes is dragged, and shakes on reject', async () => {
+    const { fixture, host, el } = await setupDrop();
+    const form = el.querySelector('form')!;
+    form.dispatchEvent(new Event('drop', { bubbles: true, cancelable: true }));
+    expect(host.drops).toBe(0);
+    host.composer().reject('Already there.');
+    await fixture.whenStable();
+    expect(form.classList).toContain('rejected');
+    expect(el.querySelector('[aria-live=polite].sr-only')!.textContent).toBe('Already there.');
+  });
+});

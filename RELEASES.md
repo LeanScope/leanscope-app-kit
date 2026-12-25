@@ -1,5 +1,15 @@
 # Release notes
 
+## 1.0.0-rc.4 — 2026-12-25
+
+- **`ls-chat-composer` takes a context and a drop.** `context` shows a chip above the field that
+  says what the question refers to (`clearContext` is its "x"). As a drop target, the field
+  offers itself while `dropActive`, with `dropHint`, and emits `dropped` for a drag of
+  `dropType`; `reject()` shakes it when a drop adds nothing, and `announce()` tells screen
+  readers what a drop did. What a drop does to the draft stays the app's. With this, the data
+  dashboard's own question field is a thin wrapper around the library's.
+- `@leanscope/app-kit-utils` is unchanged; it carries the same version.
+
 ## 1.0.0-rc.3 — 2026-12-25
 
 What the group discussion's Analyse tab and the data dashboard both had as their own copies.

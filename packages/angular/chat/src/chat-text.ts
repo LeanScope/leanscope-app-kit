@@ -10,6 +10,7 @@ const TEXT = {
     send: 'Send question',
     examples: 'Example questions',
     close: 'Close',
+    context: 'Reference',
   },
   de: {
     fieldLabel: 'Deine Frage',
@@ -18,6 +19,7 @@ const TEXT = {
     send: 'Frage senden',
     examples: 'Beispielfragen',
     close: 'Schließen',
+    context: 'Bezug',
   },
 } as const;
 
