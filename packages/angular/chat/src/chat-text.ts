@@ -11,6 +11,7 @@ const TEXT = {
     examples: 'Example questions',
     close: 'Close',
     context: 'Reference',
+    working: 'Working on it',
   },
   de: {
     fieldLabel: 'Deine Frage',
@@ -20,6 +21,7 @@ const TEXT = {
     examples: 'Beispielfragen',
     close: 'Schließen',
     context: 'Bezug',
+    working: 'Wird bearbeitet',
   },
 } as const;
 
