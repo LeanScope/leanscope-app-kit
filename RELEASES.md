@@ -1,5 +1,18 @@
 # Release notes
 
+## 1.0.0-rc.5 — 2026-12-25
+
+The last chat parts both apps had as their own copies.
+
+- **`ls-chat-answer-card`** in `…/chat`: one answer as a card, with the question it answers on
+  top. The answer is the card's content, so each app shows what its session answers with (text,
+  a chart, quotes); an element with `lsChatQuestion` replaces the plain question text, and
+  `focused` sets the card off.
+- **`ls-chat-thinking-card`** in `…/chat`: the card while the session works on a question, with
+  what it is doing (`activity`, else the card's own text), the seconds since it began (they
+  start over with the next question; screen readers do not hear them tick) and a skeleton.
+- `@leanscope/app-kit-utils` is unchanged; it carries the same version.
+
 ## 1.0.0-rc.4 — 2026-12-25
 
 - **`ls-chat-composer` takes a context and a drop.** `context` shows a chip above the field that
