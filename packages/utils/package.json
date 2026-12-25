@@ -1,6 +1,6 @@
 {
   "name": "@leanscope/app-kit-utils",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0-rc.3",
   "description": "Build scripts of an app on the LeanScope App Kit: settings from .env at build time, site layout, brand check, token check, Agent Kit plugin update.",
   "license": "MIT",
   "repository": {
