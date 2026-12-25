@@ -1,0 +1,30 @@
+{
+  "name": "@leanscope/app-kit-utils",
+  "version": "1.0.0-rc.2",
+  "description": "Build scripts of an app on the LeanScope App Kit: settings from .env at build time, site layout, brand check, token check, Agent Kit plugin update.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LeanScope/leanscope-app-kit.git",
+    "directory": "packages/utils"
+  },
+  "type": "module",
+  "bin": {
+    "leanscope-ng": "bin/leanscope-ng.mjs",
+    "leanscope-env": "bin/leanscope-env.mjs",
+    "leanscope-check-brand": "bin/leanscope-check-brand.mjs",
+    "leanscope-check-token": "bin/leanscope-check-token.mjs",
+    "leanscope-update-plugin": "bin/leanscope-update-plugin.mjs"
+  },
+  "exports": {
+    "./env": "./lib/env.mjs"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}
