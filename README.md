@@ -8,10 +8,10 @@ One repository, one package per UI framework, plus what they share:
 
 | Folder | Package | State |
 |---|---|---|
-| [`packages/angular`](packages/angular) | `@leanscope/app-kit-angular` | 1.0.0-rc.2 |
+| [`packages/angular`](packages/angular) | `@leanscope/app-kit-angular` | 1.0.0-rc.3 |
 | `packages/react` | `@leanscope/app-kit-react` | planned |
 | `packages/core` | `@leanscope/app-kit-core`: what no framework owns (the agent server's types, SSE parser, answer fields, app address, design tokens) | planned; split off when the second framework needs it |
-| [`packages/utils`](packages/utils) | `@leanscope/app-kit-utils`: the build scripts of an app as commands (settings from `.env`, site layout, brand check, token check) | 1.0.0-rc.2 |
+| [`packages/utils`](packages/utils) | `@leanscope/app-kit-utils`: the build scripts of an app as commands (settings from `.env`, site layout, brand check, token check) | 1.0.0-rc.3 |
 
 The packages are released together, under one version.
 
@@ -34,7 +34,7 @@ npm run build               # the Angular package, in dist/app-kit-angular
 ```
 
 The Angular sources are in `packages/angular/`: `src/` (the main entry point), `binding/`, `ui/`,
-`design-system/` and `styles/`. An entry point imports another one by its package name
+`chat/`, `design-system/` and `styles/`. An entry point imports another one by its package name
 (`@leanscope/app-kit-angular/binding`), never by a relative path.
 
 To try an unpublished build in an app: `npm run pack` (both package files land in `dist/`), then

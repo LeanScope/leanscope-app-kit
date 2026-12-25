@@ -1,5 +1,19 @@
 # Release notes
 
+## 1.0.0-rc.3 — 2026-12-25
+
+What the group discussion's Analyse tab and the data dashboard both had as their own copies.
+
+- **New entry point `@leanscope/app-kit-angular/chat`:** `ls-chat-composer` (the question field:
+  one growing line, the characters left, Enter sends), `ls-chat-examples` (example questions as
+  cards, plain texts or texts with an icon) and `ls-chat-examples-drawer` (the same cards as a
+  panel above the field). They only emit (`ask`, `pick`, `closed`); the app decides how the
+  session gets the question. Their own texts are German for a `de` locale, else English, and
+  every one is an input.
+- **`DsLoadingLine` (`ds-loading-line`)** in `…/design-system`: the brand's busy line as an
+  inline loading indicator, with `buildLoadingLineShape`.
+- `@leanscope/app-kit-utils` is unchanged; it carries the same version.
+
 ## 1.0.0-rc.2 — 2026-12-24
 
 - **New package `@leanscope/app-kit-utils`:** the build scripts every app had copied
