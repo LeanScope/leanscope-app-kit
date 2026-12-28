@@ -4,6 +4,7 @@ export * from './answer-fields';
 export * from './app-address';
 export * from './app-launcher.service';
 export * from './auth.guard';
+export * from './entry-variant.guard';
 export * from './facet-guid';
 export * from './leanscope-apps.service';
 export * from './leanscope-auth.service';

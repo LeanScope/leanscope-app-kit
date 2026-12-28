@@ -133,6 +133,55 @@ describe('LeanScopeLaunch', () => {
     expect(launch.expired()).toBe(false);
   });
 
+  describe('entry variant', () => {
+    const at = (query: string) => ({ href: `https://app.example/${query}` });
+    const APP = '?repo=7&app=presentation&choreo=entry-1';
+
+    it('token: takes the token off the address, but does not follow its session', async () => {
+      const { launch, calls } = setup();
+      const h = history();
+      await launch.capture(at(`${APP}&variant=token&sessionToken=launched`), h);
+      expect(h.replaceState).toHaveBeenCalledWith({ kept: true }, '', `/${APP}&variant=token`);
+      expect(launch.sessionToken()).toBeNull();
+      expect(sessionStorage.getItem('leanscope.sessionToken')).toBeNull();
+      expect(calls).toEqual([]);
+    });
+
+    it('token: a session joined there is the one the start page continues', async () => {
+      const { launch } = setup();
+      await launch.capture(at(`${APP}&variant=token&sessionToken=other`), history());
+      expect(await launch.connect('launched')).toBe('connected');
+      await launch.capture(at(''), history());
+      expect(launch.sessionToken()).toBe('launched');
+    });
+
+    it('login: leaves a handed over and a kept token aside while nobody is signed in', async () => {
+      const { launch } = setup();
+      await launch.capture(at(`${APP}&sessionToken=launched`), history());
+      expect(launch.sessionToken()).toBe('launched');
+
+      TestBed.resetTestingModule();
+      const again = setup().launch;
+      await again.capture(at(`${APP}&variant=login&sessionToken=launched`), history());
+      expect(again.sessionToken()).toBeNull();
+      expect(sessionStorage.getItem('leanscope.sessionToken')).toBeNull();
+    });
+
+    it('login: signed in, the launched session opens', async () => {
+      const { launch } = setup('jwt');
+      await launch.capture(at(`${APP}&variant=login&sessionToken=launched`), history());
+      expect(launch.sessionToken()).toBe('launched');
+    });
+
+    it("an app's own variant changes nothing here", async () => {
+      const { launch } = setup();
+      const h = history();
+      await launch.capture(at(`${APP}&variant=report&sessionToken=launched`), h);
+      expect(launch.sessionToken()).toBe('launched');
+      expect(h.replaceState).toHaveBeenCalledWith({ kept: true }, '', `/${APP}&variant=report`);
+    });
+  });
+
   describe('connect', () => {
     const KEY = 'leanscope.sessionToken';
     const kept = () => JSON.parse(sessionStorage.getItem(KEY) ?? 'null');

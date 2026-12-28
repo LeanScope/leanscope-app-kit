@@ -4,6 +4,7 @@ import { LEANSCOPE_CONFIG, LEANSCOPE_FETCH, controllerUrlFor } from './leanscope
 import { LeanScopeAuthService } from './leanscope-auth.service';
 import {
   appKeyOf,
+  entryVariantOf,
   readAppAddress,
   sessionTokenFromInput,
   takeSessionToken,
@@ -52,6 +53,10 @@ export type SessionConnectResult = 'connected' | 'invalid' | 'gone' | 'unreachab
  *   without the token ever being on the address.
  * - **None of these**: the build-time LEANSCOPE_REPOSITORY_ID and LEANSCOPE_CHOREO_SCENARIO_GUID
  *   (local development).
+ *
+ * An entry variant on the URL (`?variant=token`, or `login` while nobody is signed in) goes before
+ * a token on it: the URL then asks for that screen, not for this session. `capture()` still takes
+ * the token off the address bar, but does not keep it.
  *
  * `mode` says which credential starts sessions: the login when the user is signed in, else the
  * session token.
@@ -133,12 +138,18 @@ export class LeanScopeLaunch {
     history: Pick<History, 'replaceState' | 'state'> = window.history,
   ): Promise<void> {
     const url = new URL(location.href);
-    const { token, search } = takeSessionToken(url.search);
+    const { token: handedOver, search } = takeSessionToken(url.search);
+    if (handedOver) history.replaceState(history.state, '', `${url.pathname}${search}${url.hash}`);
+    const variant = entryVariantOf(search);
+    const asksForLogin = variant === 'login' && !this.auth.signedIn();
+    const token = variant === 'token' || asksForLogin ? null : handedOver;
     if (token) {
-      history.replaceState(history.state, '', `${url.pathname}${search}${url.hash}`);
       this.tokenKey = appKeyOf(search);
       writeStored({ token, appKey: this.tokenKey });
       this._sessionToken.set(token);
+    } else if (asksForLogin) {
+      // A kept token would open its session without the login.
+      clearStored();
     } else {
       // A reload keeps its session; a URL that names another app does not.
       const stored = readStored();
