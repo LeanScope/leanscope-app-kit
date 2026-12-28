@@ -11,14 +11,12 @@
 // `--demo <name>` (as in `npm run demo stadtwerke`) lays `demos/<name>/.env` over `.env` and makes
 // the app open that demo (APP_DEMO). Only that one repository's values reach the bundle.
 //
-// `build` (not `--watch`) lays the result out in dist/site, with a Netlify `_redirects` for
-// client-side routing. By default the app lives at `/`: one app per (sub)domain
-// (docs/hosting-apps.md). With APP_BASE_PATH set (e.g. `group-discussion`) it is built for the
-// path `/<APP_BASE_PATH>/` instead (base href, dist/site/<APP_BASE_PATH>/), so several apps can
-// share one domain, one path each. `npm start` always serves at `/` (port: angular.json).
+// `build` (not `--watch`) copies the finished app to dist/site, the folder to publish. Where and how
+// it is hosted is the app's own decision: nothing here is made for one host. `npm start` always
+// serves at `/` (port: angular.json).
 
 import { spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, watchFile, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, watchFile } from 'node:fs';
 import { homedir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { ENV_FILE, appValues, demoEnvFile, describeEnv, readAppEnv } from '../lib/env.mjs';
@@ -90,32 +88,15 @@ if (demoAt >= 0 && !demo) {
 }
 const rest = demoAt >= 0 ? args.filter((_, i) => i !== demoAt && i !== demoAt + 1) : args;
 const usesEnv = command === 'serve' || command === 'build';
-/** A deployable build: laid out under the app's path (see the header). */
+/** A deployable build: copied to dist/site (see the header). */
 const deployable = command === 'build' && !rest.includes('--watch');
-
-/** APP_BASE_PATH without its slashes, checked: one URL path segment, or '' for the root. */
-function basePathOf(env) {
-  const path = (env['APP_BASE_PATH'] ?? '').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
-  if (path && !/^[a-z0-9][a-z0-9-]*$/.test(path)) {
-    console.error(`APP_BASE_PATH "${path}" is no path segment: use lowercase letters, digits and dashes.`);
-    process.exit(1);
-  }
-  return path;
-}
-
-let basePath = '';
 
 function ngArgs() {
   if (!usesEnv) return [ng, command, ...rest];
   const env = readAppEnv(demo);
   console.log(describeEnv(env));
   if (demo) console.log(`Demo "${demo}": ${demoEnvFile(demo)} laid over .env.`);
-  const args = [ng, command, ...rest, '--define', `LEANSCOPE_ENV=${JSON.stringify(appValues(env))}`];
-  if (deployable) {
-    basePath = basePathOf(env);
-    if (basePath && !rest.some((arg) => arg.startsWith('--base-href'))) args.push('--base-href', `/${basePath}/`);
-  }
-  return args;
+  return [ng, command, ...rest, '--define', `LEANSCOPE_ENV=${JSON.stringify(appValues(env))}`];
 }
 
 /** The Angular build output (dist/<project>/browser), as angular.json names the project. */
@@ -125,21 +106,13 @@ function browserOutput() {
   return join(root, 'dist', project, 'browser');
 }
 
-/**
- * dist/site (the folder to publish) and its `_redirects`. Without a path the app is the site:
- * every path that is not a file is the app (client-side routing). With one, the app is in
- * dist/site/<path>/, and `/` and `/<path>` lead to `/<path>/`.
- */
-function layOutSite(path) {
+/** dist/site: the finished app, and nothing else. */
+function layOutSite() {
   const site = join(root, 'dist', 'site');
   rmSync(site, { recursive: true, force: true });
   mkdirSync(site, { recursive: true });
-  cpSync(browserOutput(), path ? join(site, path) : site, { recursive: true });
-  const rules = path
-    ? [`/ /${path}/ 302`, `/${path} /${path}/ 301`, `/${path}/* /${path}/index.html 200`]
-    : ['/* /index.html 200'];
-  writeFileSync(join(site, '_redirects'), [...rules, ''].join('\n'));
-  console.log(`Laid out for /${path ? `${path}/` : ''} in dist/site (publish that folder).`);
+  cpSync(browserOutput(), site, { recursive: true });
+  console.log('Laid out in dist/site (publish that folder).');
 }
 
 let child;
@@ -153,7 +126,7 @@ function run() {
       run();
       return;
     }
-    if (code === 0 && deployable) layOutSite(basePath);
+    if (code === 0 && deployable) layOutSite();
     process.exit(code ?? (signal ? 1 : 0));
   });
 }
