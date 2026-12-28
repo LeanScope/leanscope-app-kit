@@ -133,6 +133,92 @@ describe('LeanScopeLaunch', () => {
     expect(launch.expired()).toBe(false);
   });
 
+  describe('connect', () => {
+    const KEY = 'leanscope.sessionToken';
+    const kept = () => JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
+
+    it('joins the session of a token or a pasted address, bound to no app', async () => {
+      for (const input of [' launched ', 'https://host.example/?theme=x&sessionToken=launched']) {
+        TestBed.resetTestingModule();
+        sessionStorage.clear();
+        const { launch, calls } = setup();
+        expect(await launch.connect(input)).toBe('connected');
+        expect(calls.map((c) => c.url)).toEqual([`${LAUNCHED}/config`]);
+        expect(launch.sessionToken()).toBe('launched');
+        expect(launch.repositoryId()).toBe('7');
+        expect(launch.choreoScenarioGuid()).toBe('entry-1');
+        expect(kept()).toEqual({ token: 'launched', appKey: '' });
+      }
+
+      // The start page, loaded afterwards, continues it.
+      TestBed.resetTestingModule();
+      const { launch } = setup('jwt');
+      await launch.capture({ href: 'https://apps.example/' }, history());
+      expect(launch.sessionToken()).toBe('launched');
+    });
+
+    it('asks nobody when the input names no token', async () => {
+      const { launch, calls } = setup();
+      expect(await launch.connect('  ')).toBe('invalid');
+      expect(await launch.connect('https://host.example/')).toBe('invalid');
+      expect(calls).toEqual([]);
+    });
+
+    it('keeps the current session when the other one cannot be joined', async () => {
+      const { launch } = setup();
+      await launch.capture({ href: 'https://apps.example/?repo=7&app=reviews&sessionToken=launched' }, history());
+      expect(await launch.connect('gone')).toBe('gone');
+      expect(await launch.connect('made-up')).toBe('gone');
+      expect(await launch.connect('flaky')).toBe('unreachable');
+      expect(launch.sessionToken()).toBe('launched');
+      expect(launch.address()).toEqual({ repositoryId: 7, app: 'reviews' });
+      expect(launch.expired()).toBe(false);
+      expect(kept()).toEqual({ token: 'launched', appKey: '7/reviews' });
+    });
+
+    it('says when the server is not reached', async () => {
+      const { launch } = setup();
+      vi.mocked(TestBed.inject(LEANSCOPE_FETCH)).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      expect(await launch.connect('launched')).toBe('unreachable');
+      expect(launch.sessionToken()).toBeNull();
+    });
+
+    it('changes nothing when the browser blocks the storage', async () => {
+      const { launch } = setup();
+      const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('blocked', 'SecurityError');
+      });
+      try {
+        expect(await launch.connect('launched')).toBe('blocked');
+        expect(launch.sessionToken()).toBeNull();
+      } finally {
+        setItem.mockRestore();
+      }
+    });
+
+    it('leaves a dead session behind', async () => {
+      const { launch } = setup();
+      await launch.capture({ href: 'https://apps.example/?repo=7&app=reviews&sessionToken=gone' }, history());
+      expect(launch.expired()).toBe(true);
+      expect(await launch.connect('launched')).toBe('connected');
+      expect(launch.expired()).toBe(false);
+      expect(launch.address()).toBeNull();
+    });
+
+    it('is not undone by a late answer about the session before', async () => {
+      const { launch } = setup();
+      let answer!: (res: Response) => void;
+      vi.mocked(TestBed.inject(LEANSCOPE_FETCH)).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+      const captured = launch.capture({ href: 'https://apps.example/?sessionToken=gone' }, history());
+      expect(await launch.connect('launched')).toBe('connected');
+      answer(json({}, 410));
+      await captured;
+      expect(launch.sessionToken()).toBe('launched');
+      expect(launch.expired()).toBe(false);
+      expect(kept()).toEqual({ token: 'launched', appKey: '' });
+    });
+  });
+
   it('falls back to the build-time repository and choreo', async () => {
     const { launch, calls } = setup('jwt');
     await launch.capture({ href: 'https://apps.example/' }, history());

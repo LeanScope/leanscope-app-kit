@@ -1,5 +1,19 @@
 # Release notes
 
+## 1.0.0-rc.6 — 2026-12-28
+
+- **`SessionConnectPage`** in `…/ui`: a page that joins a running session with its token, or its
+  whole address, pasted into a masked field. The token never gets onto the app's address. An app
+  adds it as a route without a guard (`/connect`) and links to it. German for a `de` locale, else
+  English; `language` overrides it, also as the route's `data`.
+- **`LeanScopeLaunch.connect(input)`**: the same without the page. It looks the session up first
+  and returns `connected`, `invalid`, `gone`, `unreachable` or `blocked` (no tab storage); unless
+  it connects, the current session stays.
+- **`sessionTokenFromInput(input)`**: the session token in a pasted token or address.
+- A late answer about a session the tab has left no longer changes the one it holds now.
+- `?sessionToken=` works as before.
+- `@leanscope/app-kit-utils` is unchanged; it carries the same version.
+
 ## 1.0.0-rc.5 — 2026-12-25
 
 The last chat parts both apps had as their own copies.

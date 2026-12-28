@@ -153,6 +153,21 @@ export function takeSessionToken(search: string): { token: string | null; search
   return { token, search: rest ? `?${rest}` : '' };
 }
 
+/**
+ * The session token in what a user pasted: the token itself, or the `sessionToken` parameter of a
+ * whole session address. `''` when there is none.
+ */
+export function sessionTokenFromInput(input: string): string {
+  const value = input.trim();
+  const query = value.indexOf('?');
+  if (query >= 0) {
+    const params = new URLSearchParams(value.slice(query + 1).split('#')[0]);
+    return params.get(SESSION_TOKEN_PARAM)?.trim() || '';
+  }
+  // An address without parameters, or some other text: no token.
+  return /[\s/]/.test(value) ? '' : value;
+}
+
 /** The kept token, if it still belongs to the app `search` names. */
 export function tokenFor(stored: StoredSessionCredential | null, search: string): string | null {
   if (!stored) return null;
