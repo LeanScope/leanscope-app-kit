@@ -50,6 +50,18 @@ the authorization:
 },
 ```
 
+To show it on the start page's own address, `/?variant=token`, add a route before the start page:
+
+```ts
+{ path: '', pathMatch: 'full', canMatch: [entryVariantGuard('token')], loadComponent: … SessionConnectPage },
+```
+
+An app resource in LeanScope can set `variant` (agent server 0.220.0), and the server then opens the
+app at that address:
+
+- `token`: this page, even though the address also brings a session token.
+- `login`: the login, unless the user is signed in already. It needs no route, only `authGuard`.
+
 A host still hands a session over with `?sessionToken=…`. An app with a page of its own calls
 `LeanScopeLaunch.connect(input)` and, once `connected`, loads its start page.
 
@@ -64,7 +76,7 @@ npm install @leanscope/app-kit-angular
 Until then, from the file of a GitHub release (no registry needed):
 
 ```sh
-npm install https://github.com/LeanScope/leanscope-app-kit/releases/download/v1.0.0-rc.7/leanscope-app-kit-angular-1.0.0-rc.7.tgz
+npm install https://github.com/LeanScope/leanscope-app-kit/releases/download/v1.0.0-rc.8/leanscope-app-kit-angular-1.0.0-rc.8.tgz
 ```
 
 The starter [angular-example-quickstart](https://github.com/LeanScope/angular-example-quickstart)

@@ -1,5 +1,18 @@
 # Release notes
 
+## 1.0.0-rc.8 — 2026-12-28
+
+- **Entry variants: `?variant=` on the address says which screen the app starts with.** An app
+  resource in LeanScope can set it (agent server 0.220.0).
+  - `token`: the page that joins a running session. An app adds a route on its start page's path,
+    before the start page, with `canMatch: [entryVariantGuard('token')]`. So it needs no address of
+    its own that the web host would have to serve.
+  - `login`: the login, unless the user is signed in already. It needs no route.
+  - Both go before a `?sessionToken=` on the same address: the token leaves the address bar as
+    always, but its session is not opened.
+- `entryVariantOf(search)` reads the variant. Any other value is the app's own and changes nothing.
+- `@leanscope/app-kit-utils` is unchanged; it carries the same version.
+
 ## 1.0.0-rc.7 — 2026-12-28
 
 - **Breaking, `@leanscope/app-kit-utils`: nothing in the kit is made for one host any more.** Where

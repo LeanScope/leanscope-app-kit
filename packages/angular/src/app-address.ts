@@ -3,7 +3,7 @@
  * owner of the session token that arrives on it (agent server 0.200.0, `docs/clean-app-urls.md`).
  *
  *   <uiBaseUrl>?repo=2449&app=<app ref>[&choreo=<choreo ref>][&resetSession=1]
- *              [&supportMode=off|reactive|proactive|dev][&sessionToken=…]
+ *              [&supportMode=off|reactive|proactive|dev][&variant=token|login][&sessionToken=…]
  *
  * `app` and `choreo` are REFS: an entity's `customId` when it has one, else its `_guid`. The server
  * resolves either, and writes the same names onto the URLs it hands out. With hash routing the
@@ -21,6 +21,9 @@
  * `SupportMode`). It describes who opened the page, not the session, so it stays on the address
  * through every navigation, and the widget gets the same name on its own URL.
  *
+ * `variant` names the screen the app starts with (see `EntryVariant`). An app resource can set it,
+ * and the server then puts it on the URL it opens the app at. An app may have variants of its own.
+ *
  * Mirrors the agent server's reference client: `ui/src/transport/app-url-schema.ts`,
  * `session-credential.ts`, `choreo-url-sync.ts`. Pure, apart from `syncChoreoUrl`.
  */
@@ -36,6 +39,8 @@ export const APP_URL_PARAMS = {
   resetSession: 'resetSession',
   /** How the support widget accompanies the session (`SupportMode`); absent = `off`. */
   supportMode: 'supportMode',
+  /** The screen the app starts with (`EntryVariant`, or one of the app's own); absent = its usual. */
+  variant: 'variant',
 } as const;
 
 /**
@@ -56,6 +61,23 @@ export function supportModeOf(search: string): SupportMode {
   if ((SUPPORT_MODES as readonly string[]).includes(raw)) return raw as SupportMode;
   console.warn(`[support] unknown supportMode "${raw}" (${SUPPORT_MODES.join(', ')}): off`);
   return 'off';
+}
+
+/**
+ * The screens an app of the kit can start with instead of its usual one:
+ * - `token`: the page that joins a running session (`SessionConnectPage` in `…/ui`), also when the
+ *   URL brings a session token;
+ * - `login`: the login, unless the user is signed in already, also when the URL brings a session
+ *   token. Signed in, the app starts as usual.
+ */
+export type EntryVariant = 'token' | 'login';
+
+const ENTRY_VARIANTS: readonly EntryVariant[] = ['token', 'login'];
+
+/** The entry variant `search` names; `null` for none, or for one the kit does not know. */
+export function entryVariantOf(search: string): EntryVariant | null {
+  const raw = new URLSearchParams(search).get(APP_URL_PARAMS.variant)?.trim() ?? '';
+  return ENTRY_VARIANTS.find((variant) => variant === raw) ?? null;
 }
 
 /** The parameter a session token arrives on. It never stays on the URL. */
