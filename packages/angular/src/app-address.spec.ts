@@ -4,6 +4,7 @@ import {
   choreoUrlSearch,
   readAppAddress,
   runningChoreoOf,
+  sessionTokenFromInput,
   supportModeOf,
   supportModeParams,
   syncChoreoUrl,
@@ -130,5 +131,24 @@ describe('the running choreo on the URL', () => {
       '/group-discussion/?repo=2449&app=reviews&choreo=pick-recording#t',
     );
     expect(syncChoreoUrl([HUB], location, history)).toBe(false);
+  });
+});
+
+describe('sessionTokenFromInput', () => {
+  it('takes a bare token as it is', () => {
+    expect(sessionTokenFromInput('  abc123 ')).toBe('abc123');
+  });
+
+  it('takes the sessionToken from a pasted session address', () => {
+    expect(sessionTokenFromInput('https://dev.agents.leanscope.ai/?sessionToken=tok-1&theme=x')).toBe('tok-1');
+    expect(sessionTokenFromInput('https://apps.example/?repo=7&app=a&sessionToken=tok-1#top')).toBe('tok-1');
+    expect(sessionTokenFromInput('apps.example/?sessionToken=tok-1')).toBe('tok-1');
+  });
+
+  it('is empty when there is no token', () => {
+    expect(sessionTokenFromInput('  ')).toBe('');
+    expect(sessionTokenFromInput('https://dev.agents.leanscope.ai/')).toBe('');
+    expect(sessionTokenFromInput('https://dev.agents.leanscope.ai/?theme=x')).toBe('');
+    expect(sessionTokenFromInput('not a token')).toBe('');
   });
 });

@@ -1,10 +1,11 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type { SessionConfig } from './agent-server.types';
-import { LEANSCOPE_CONFIG, LEANSCOPE_FETCH } from './leanscope.config';
+import { LEANSCOPE_CONFIG, LEANSCOPE_FETCH, controllerUrlFor } from './leanscope.config';
 import { LeanScopeAuthService } from './leanscope-auth.service';
 import {
   appKeyOf,
   readAppAddress,
+  sessionTokenFromInput,
   takeSessionToken,
   tokenFor,
   type AppAddress,
@@ -24,6 +25,16 @@ export interface LaunchedApp {
 }
 
 /**
+ * What came of `LeanScopeLaunch.connect()`:
+ * - `connected`: the tab holds the token now;
+ * - `invalid`: the input names no token;
+ * - `gone`: the server does not know the session, or it is over (`404`/`410`);
+ * - `unreachable`: the server could not be asked (network, `5xx`, …);
+ * - `blocked`: the browser keeps no tab storage, so the token would not survive a page load.
+ */
+export type SessionConnectResult = 'connected' | 'invalid' | 'gone' | 'unreachable' | 'blocked';
+
+/**
  * How this app was opened, and therefore which repository, choreo and session it works with.
  * The URL scheme and the token's keeping live in `app-address.ts`; this service holds the result.
  *
@@ -37,6 +48,8 @@ export interface LaunchedApp {
  * - **An app address without a token** (`?repo=…&app=…`): signed in, the app launches it
  *   (`POST /api/v1/apps/:appRef/launch`), which creates or resumes the user's session.
  * - **A token without an app** (the `run-choreo` plugin): the session alone.
+ * - **A token the user pastes** (`connect()`, see `SessionConnectPage` in `…/ui`): the session alone,
+ *   without the token ever being on the address.
  * - **None of these**: the build-time LEANSCOPE_REPOSITORY_ID and LEANSCOPE_CHOREO_SCENARIO_GUID
  *   (local development).
  *
@@ -158,6 +171,36 @@ export class LeanScopeLaunch {
     }
   }
 
+  /**
+   * Joins a running session by hand: `input` is its token or its whole address. The session is
+   * looked up first; unless it is there (`connected`), the current session and its kept token stay
+   * as they are. The token is kept for this tab, bound to no app, so a load of the app's start
+   * page (without parameters) picks it up in `capture()`.
+   */
+  async connect(input: string): Promise<SessionConnectResult> {
+    const token = sessionTokenFromInput(input);
+    if (!token) return 'invalid';
+    if (!this.config.agentServerUrl.trim()) return 'unreachable';
+    let config: SessionConfig;
+    try {
+      const res = await this.fetch(`${controllerUrlFor(this.config, token)}/config`);
+      if (res.status === 404 || res.status === 410) return 'gone';
+      if (!res.ok) return 'unreachable';
+      config = (await res.json()) as SessionConfig;
+    } catch {
+      return 'unreachable';
+    }
+    const credential = { token, appKey: '' };
+    // Try the storage before anything is forgotten.
+    if (!writeStored(credential)) return 'blocked';
+    this.forget();
+    writeStored(credential);
+    this._sessionToken.set(token);
+    this._expired.set(false);
+    this.applyConfig(config);
+    return 'connected';
+  }
+
   /** Resolves once the launched session's config is read (or could not be). */
   ready(): Promise<void> {
     return this.configRead;
@@ -218,6 +261,8 @@ export class LeanScopeLaunch {
     if (!controllerUrl) return;
     try {
       const res = await this.fetch(`${controllerUrl}/config`);
+      // Meanwhile the tab holds another session's token, or none: this answer is not about it.
+      if (this.controllerUrl() !== controllerUrl) return;
       if (res.status === 404 || res.status === 410) {
         // The token outlived its session: forget it. Signed in, the app launches again, which
         // resumes the user's session with a fresh token.
@@ -229,19 +274,24 @@ export class LeanScopeLaunch {
       // Any other failure (5xx, …): the session may well still run.
       if (!res.ok) return;
       const config = (await res.json()) as SessionConfig;
-      const repository = config.choreoRepositoryId;
-      if (repository !== undefined && repository !== null && `${repository}`.trim()) {
-        this._repositoryId.set(`${repository}`.trim());
-      }
-      if (config.choreoScenarioGuid?.trim()) {
-        this._choreoScenarioGuid.set(config.choreoScenarioGuid.trim());
-      }
-      if (config.app?._guid) {
-        this._configApp.set({ _guid: config.app._guid, ...(config.app.title ? { title: config.app.title } : {}) });
-      }
+      if (this.controllerUrl() === controllerUrl) this.applyConfig(config);
     } catch {
       // Not reached (network): the session may still run; the address and the build-time
       // repository and choreo are left to go by.
+    }
+  }
+
+  /** Takes over what the session's config tells: its repository, choreo and app. */
+  private applyConfig(config: SessionConfig): void {
+    const repository = config.choreoRepositoryId;
+    if (repository !== undefined && repository !== null && `${repository}`.trim()) {
+      this._repositoryId.set(`${repository}`.trim());
+    }
+    if (config.choreoScenarioGuid?.trim()) {
+      this._choreoScenarioGuid.set(config.choreoScenarioGuid.trim());
+    }
+    if (config.app?._guid) {
+      this._configApp.set({ _guid: config.app._guid, ...(config.app.title ? { title: config.app.title } : {}) });
     }
   }
 }
@@ -265,11 +315,13 @@ function readStored(): StoredSessionCredential | null {
   }
 }
 
-function writeStored(value: StoredSessionCredential): void {
+/** False when the browser blocks the storage: the token then lasts until the page is reloaded. */
+function writeStored(value: StoredSessionCredential): boolean {
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+    return true;
   } catch {
-    // Blocked storage: the token then lasts until the page is reloaded.
+    return false;
   }
 }
 
