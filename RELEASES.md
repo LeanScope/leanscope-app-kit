@@ -1,5 +1,15 @@
 # Release notes
 
+## 1.0.0-rc.7 — 2026-12-28
+
+- **Breaking, `@leanscope/app-kit-utils`: nothing in the kit is made for one host any more.** Where
+  an app is deployed is the app's own decision. `leanscope-ng build` still copies the finished app
+  to `dist/site`, but writes no Netlify `_redirects` there, and `APP_BASE_PATH` is gone.
+  - An app hosted on Netlify brings the rule itself: `/* /index.html 200`, in its `netlify.toml` or
+    as `public/_redirects`.
+  - An app served under a path passes Angular's own option: `leanscope-ng build --base-href /<path>/`.
+- `@leanscope/app-kit-angular` is unchanged; it carries the same version.
+
 ## 1.0.0-rc.6 — 2026-12-28
 
 - **`SessionConnectPage`** in `…/ui`: a page that joins a running session with its token, or its

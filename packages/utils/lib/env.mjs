@@ -4,7 +4,7 @@
 //   - App settings (APP_SETTINGS below: choreo guids, repository id, login). Not secrets.
 //     `leanscope-ng` passes them to `ng serve` / `ng build` as the build-time constant
 //     LEANSCOPE_ENV (see src/environments/environment.ts). No file is written. On a build
-//     server without a `.env` (Netlify, see netlify.toml) they come from its environment
+//     server without a `.env` they come from its environment
 //     variables instead.
 //   - Secrets for your coding agent (SECRETS below: your LeanScope token and LLM keys). They
 //     NEVER reach the app. `leanscope-env --claude` (npm run connect:claude) stores
@@ -86,7 +86,7 @@ export function readAppEnv(demo) {
 
 /**
  * Everything the app is built with. None of it is a secret: all of it ends up in the browser
- * bundle. Keep this list in step with SECRETS_SCAN_OMIT_KEYS in netlify.toml.
+ * bundle.
  */
 const APP_SETTINGS = [
   'LEANSCOPE_CHOREO_SCENARIO_GUID',
@@ -95,7 +95,6 @@ const APP_SETTINGS = [
   'LEANSCOPE_SUPABASE_ANON_KEY',
   'LEANSCOPE_AGENT_SERVER_URL',
   'APP_NAME',
-  'APP_BASE_PATH',
   'APP_DEMO',
   'APP_BRAND',
 ];
