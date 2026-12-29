@@ -1,0 +1,18 @@
+// Mixins of the design system: `@use '@leanscope/app-kit-angular/styles/mixins' as ls;`
+
+/// The page's ground, fading in from the top, behind a bar that sticks to the bottom of a scrolling
+/// list (a question field): the list runs out under it, and no box or edge shows. The element must
+/// be positioned (`sticky`).
+@mixin page-fade($solid-from: 35%) {
+  isolation: isolate;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--page-background);
+    mask-image: linear-gradient(to bottom, transparent, black $solid-from); // brand-ok: a mask, no colour
+    pointer-events: none;
+  }
+}

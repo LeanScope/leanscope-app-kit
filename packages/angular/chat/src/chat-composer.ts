@@ -71,7 +71,7 @@ let nextId = 0;
         [placeholder]="enabled() ? placeholder() : busyPlaceholder()"
       ></textarea>
       <span class="count" [class.over]="left() < 20" aria-live="polite">{{ left() }}</span>
-      <button ds-button size="icon" type="submit" [disabled]="!canSend()" [attr.aria-label]="sendLabel()">
+      <button ds-button size="icon" type="submit" class="send" [disabled]="!canSend()" [attr.aria-label]="sendLabel()">
         <ds-icon name="send" />
       </button>
     </form>
@@ -164,6 +164,14 @@ let nextId = 0;
       font: inherit;
       resize: none;
       field-sizing: content;
+    }
+    .send {
+      flex: none;
+      border-radius: var(--radius-pill);
+    }
+    /* The plane's weight lies left of its box: set it right in the circle. */
+    .send ds-icon {
+      transform: translate(-0.06em, 0.06em);
     }
     .count {
       align-self: center;

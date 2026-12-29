@@ -98,4 +98,49 @@ describe('LeanScopeAuthService', () => {
     await expect(auth.signIn('a@b.de', 'pw')).rejects.toThrow('LEANSCOPE_SUPABASE_URL');
     expect(calls.length).toBe(0);
   });
+
+  describe('a login LeanScope handed over', () => {
+    const login = (left: number) => ({ email: 'a@b.de', accessToken: 'jwt-ls', expiresAt: Date.now() + left });
+
+    it('signs the user in, also over a reload, and is not renewed', async () => {
+      const first = setup(() => tokens('1'));
+      first.auth.acceptLogin(login(3_600_000));
+      expect(first.auth.email()).toBe('a@b.de');
+      TestBed.resetTestingModule();
+
+      const { auth, calls } = setup(() => tokens('1'));
+      expect(auth.signedIn()).toBe(true);
+      expect(await auth.bearer()).toBe('jwt-ls');
+      auth.acceptLogin({ ...login(30_000), accessToken: 'jwt-old' });
+      expect(await auth.bearer()).toBe('jwt-old');
+      expect(calls).toEqual([]);
+    });
+
+    it('stays signed in after it ran out, until the login is needed again', async () => {
+      const { auth, calls } = setup(() => tokens('1'));
+      auth.acceptLogin(login(-1));
+      expect(auth.signedIn()).toBe(true);
+      await expect(auth.bearer()).rejects.toThrow('ran out');
+      expect(auth.signedIn()).toBe(false);
+      expect(calls).toEqual([]);
+    });
+
+    it('signs out here only: ending it at Supabase would end it in LeanScope too', () => {
+      const { auth, calls } = setup(() => tokens('1'));
+      auth.acceptLogin(login(3_600_000));
+      auth.signOut();
+      expect(auth.signedIn()).toBe(false);
+      expect(calls).toEqual([]);
+    });
+
+    it('does not replace a renewable login of the same user, but one of somebody else', async () => {
+      const { auth } = setup(() => tokens('1'));
+      await auth.signIn('a@b.de', 'pw');
+      auth.acceptLogin({ ...login(3_600_000), email: 'A@B.de' });
+      expect(await auth.bearer()).toBe('jwt-1');
+      auth.acceptLogin({ ...login(3_600_000), email: 'c@d.de' });
+      expect(await auth.bearer()).toBe('jwt-ls');
+      expect(auth.email()).toBe('c@d.de');
+    });
+  });
 });

@@ -21,6 +21,9 @@
   --color-surface: oklch(100% 0 0);
   --color-surface-sunken: oklch(96.5% 0.006 var(--neutral-hue));
   --color-border: oklch(90% 0.01 var(--neutral-hue));
+  // The ground every page lies on. It belongs to the window, not to the element that paints it: a
+  // sticky heading or fade that uses it too shows no edge. `background: var(--page-background)`.
+  --page-background: linear-gradient(180deg, var(--color-bg) 0%, var(--color-surface-sunken) 100%) fixed;
   --color-text: oklch(25% 0.02 var(--neutral-hue));
   --color-muted: oklch(50% 0.02 var(--neutral-hue));
   --color-accent: oklch(var(--brand-lightness) var(--brand-chroma) var(--brand-hue));
@@ -116,6 +119,7 @@
   --color-surface: oklch(19% 0.012 var(--neutral-hue));
   --color-surface-sunken: oklch(24% 0.014 var(--neutral-hue));
   --color-border: oklch(32% 0.015 var(--neutral-hue));
+  --page-background: linear-gradient(180deg, var(--color-bg) 0%, var(--color-surface-sunken) 100%) fixed;
   --color-text: oklch(95% 0.005 var(--neutral-hue));
   --color-muted: oklch(72% 0.015 var(--neutral-hue));
   --color-accent-soft: oklch(30% calc(var(--brand-chroma) * 0.4) var(--brand-hue));
@@ -148,6 +152,16 @@
   --ls-surface: var(--color-surface-sunken);
   --ls-accent-soft: var(--color-accent-soft);
   --ls-danger: var(--color-danger);
+}
+
+// `ls-section-bar` in a view transition: only its live image shows, so the pill of its tabs slides
+// instead of standing still in a snapshot.
+::view-transition-old(ls-section-bar) {
+  display: none;
+}
+
+::view-transition-new(ls-section-bar) {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

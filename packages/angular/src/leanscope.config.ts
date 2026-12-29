@@ -1,4 +1,5 @@
-import { InjectionToken, makeEnvironmentProviders, type EnvironmentProviders } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { InjectionToken, inject, makeEnvironmentProviders, type EnvironmentProviders } from '@angular/core';
 
 /**
  * Everything the generic client reads from `.env` (see `.env.example`). None of it is a secret:
@@ -24,6 +25,13 @@ export interface LeanScopeConfig extends LeanScopeEnv {
    */
   agentUiUrl?: string;
   locale?: string;
+  /**
+   * A session token alone does not open the app: whoever holds one signs in first (`authGuard`),
+   * except inside a host's iframe (`LEANSCOPE_FRAMED`). Off by default, so an app can let
+   * participants without an account in. It is a gate in the app: the agent server still accepts
+   * the token by itself.
+   */
+  loginRequired?: boolean;
 }
 
 export const LEANSCOPE_CONFIG = new InjectionToken<LeanScopeConfig>('LEANSCOPE_CONFIG');
@@ -42,6 +50,24 @@ export const LEANSCOPE_REDIRECT = new InjectionToken<(url: string) => void>('LEA
   providedIn: 'root',
   factory: () => (url) => window.location.replace(url),
 });
+
+/**
+ * Whether the app really runs inside another page's iframe (`?embedded` alone does not count),
+ * injectable so tests can say so.
+ */
+export const LEANSCOPE_FRAMED = new InjectionToken<boolean>('LEANSCOPE_FRAMED', {
+  providedIn: 'root',
+  factory: () => isFramed(inject(DOCUMENT).defaultView),
+});
+
+function isFramed(win: Window | null): boolean {
+  try {
+    return !!win && win.self !== win.top;
+  } catch {
+    // A cross-origin parent denies access to `top`: that alone says the page is framed.
+    return true;
+  }
+}
 
 export function provideLeanScope(config: LeanScopeConfig): EnvironmentProviders {
   return makeEnvironmentProviders([{ provide: LEANSCOPE_CONFIG, useValue: config }]);
