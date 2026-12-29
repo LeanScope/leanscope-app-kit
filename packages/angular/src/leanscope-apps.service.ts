@@ -89,6 +89,21 @@ export class LeanScopeAppsService {
 }
 
 /**
+ * Whether the app resource opens at `address` (e.g. `document.baseURI`): its theme's `uiBaseUrl` has
+ * the same origin and path. Query, hash and a trailing slash don't count.
+ */
+export function opensAt(app: Pick<AppSummary, 'uiBaseUrl'>, address: string): boolean {
+  const page = pageOf(app.uiBaseUrl);
+  return page !== null && page === pageOf(address);
+}
+
+function pageOf(address: string | null | undefined): string | null {
+  if (!address || !URL.canParse(address)) return null;
+  const { origin, pathname } = new URL(address);
+  return origin + pathname.replace(/\/+$/, '');
+}
+
+/**
  * A refused or failed apps request, with the server's error `code` when it gave one
  * (`unknown-app`, `not-offered-by-entry`, `ambiguous-ref`, `api-keys-required`, …).
  * `status` 404 on `list` means the agent server has no apps yet.

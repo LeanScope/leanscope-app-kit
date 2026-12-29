@@ -12,7 +12,7 @@ Requires Angular 22 and LeanScope Agent Server 0.216.0 or newer.
 |---|---|
 | `@leanscope/app-kit-angular` | `provideLeanScope`, `LeanScopeSessionService`, `LeanScopeAuthService`, `authGuard`, `LeanScopeLaunch`, `AppAddress`, `AppLauncherService`, `LeanScopeAppsService`, `RepositoryResourcesService`, `SessionMcpGateway` (the session's MCP servers), the session countdown and handoff link, the agent server's types, answer fields, pending uploads, the session model |
 | `@leanscope/app-kit-angular/binding` | `provideSessionBinding`, `LeanScopeSessionBinding`: which area of a screen stands for which choreo, which slot for which field |
-| `@leanscope/app-kit-angular/ui` | `ls-pending-step-form`, `ls-support-widget`, `ls-sync-notice`, `[lsArea]`, `[lsSessionLed]`, `ls-session-donut`, `SessionConnectPage`, the transcript, and the frame of an app: `ls-app-shell` with `ShellContext`, `ls-section-bar`, `nav[lsNavTabs]`, `ls-panel-toggle`, `ls-session-light`, `ls-account-menu` |
+| `@leanscope/app-kit-angular/ui` | `ls-pending-step-form`, `ls-support-widget`, `ls-sync-notice`, `[lsArea]`, `[lsSessionLed]`, `ls-session-donut`, `SessionConnectPage`, `AppsPage`, the transcript, and the frame of an app: `ls-app-shell` with `ShellContext`, `ls-section-bar`, `nav[lsNavTabs]`, `ls-panel-toggle`, `ls-session-light`, `ls-account-menu` |
 | `@leanscope/app-kit-angular/chat` | The parts of a screen that asks a session questions: `ls-chat-composer` (the question field), `ls-chat-examples` (example questions as cards), `ls-chat-examples-drawer`, `ls-chat-answer-card` (an answer under its question; the answer is the card's content) and `ls-chat-thinking-card` (the question in progress, with what the session is doing and the seconds since). They only emit; the app decides how the session gets the question. |
 | `@leanscope/app-kit-angular/design-system` | `DsButton`, `DsChip`, `DsIcon`, `DsLoadingLine`, `DsMarkdown`, `DsSearchField`, `DsConfirmButton`, `DsStatus`, … and `BrandService` with its `BRAND_ID` token and the brand's ECharts theme |
 | `@leanscope/app-kit-angular/styles/tokens` | the design tokens (Sass): `@use '@leanscope/app-kit-angular/styles/tokens';` |
@@ -100,8 +100,8 @@ To show it on the start page's own address, `/?variant=token`, add a route befor
 { path: '', pathMatch: 'full', canMatch: [entryVariantGuard('token')], loadComponent: … SessionConnectPage },
 ```
 
-The page also suits as the start of an app opened directly: let the start page's guard lead there when
-the address names no session, app or choreo. It then says that apps are normally opened from LeanScope,
+An app opened directly best starts with `AppsPage` (below). An app that starts with this page instead
+lets its start page's guard lead there. It then says that apps are normally opened from LeanScope,
 and shows `ls-account-menu` to whoever is signed in.
 
 An app resource in LeanScope can set `variant` (agent server 0.220.0), and the server then opens the
@@ -112,6 +112,21 @@ app at that address:
 
 A host still hands a session over with `?sessionToken=…`. An app with a page of its own calls
 `LeanScopeLaunch.connect(input)` and, once `connected`, loads its start page.
+
+### The apps at this address
+
+`AppsPage` lists the app resources whose theme names the address the app runs at as its `uiBaseUrl`
+(agent server 0.224.0), and starts the one picked. Let the start page's guard lead to `/?variant=apps`
+when the address names no session, app or choreo:
+
+```ts
+{ path: '', pathMatch: 'full', canMatch: [entryVariantGuard('apps')], canActivate: [authGuard], loadComponent: … AppsPage },
+```
+
+To test an app locally, install it a second time as an app resource whose theme has
+`uiBaseUrl = http://localhost:<port>/`, and open that address. Route `data` (with
+`withComponentInputBinding()`): `scope: 'all'` lists the apps of every address, `connectLink: true` links
+to the page for a session token. The list asks every repository the user reaches, so it can take a while.
 
 ## Install
 
@@ -124,7 +139,7 @@ npm install @leanscope/app-kit-angular
 Until then, from the file of a GitHub release (no registry needed):
 
 ```sh
-npm install https://github.com/LeanScope/leanscope-app-kit/releases/download/v1.0.0-rc.10/leanscope-app-kit-angular-1.0.0-rc.10.tgz
+npm install https://github.com/LeanScope/leanscope-app-kit/releases/download/v1.0.0-rc.11/leanscope-app-kit-angular-1.0.0-rc.11.tgz
 ```
 
 The starter [angular-example-quickstart](https://github.com/LeanScope/angular-example-quickstart)

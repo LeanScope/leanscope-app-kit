@@ -3,7 +3,7 @@
  * owner of the session token that arrives on it (agent server 0.200.0, `docs/clean-app-urls.md`).
  *
  *   <uiBaseUrl>?repo=2449&app=<app ref>[&choreo=<choreo ref>][&resetSession=1]
- *              [&supportMode=off|reactive|proactive|dev][&variant=token|login][&sessionToken=…]
+ *              [&supportMode=off|reactive|proactive|dev][&variant=token|login|apps][&sessionToken=…]
  *
  * `app` and `choreo` are REFS: an entity's `customId` when it has one, else its `_guid`. The server
  * resolves either, and writes the same names onto the URLs it hands out. With hash routing the
@@ -71,11 +71,12 @@ export function supportModeOf(search: string): SupportMode {
  * - `token`: the page that joins a running session (`SessionConnectPage` in `…/ui`), also when the
  *   URL brings a session token;
  * - `login`: the login, unless the user is signed in already, also when the URL brings a session
- *   token. Signed in, the app starts as usual.
+ *   token. Signed in, the app starts as usual;
+ * - `apps`: the app resources that open at this app's address (`AppsPage` in `…/ui`), to start one.
  */
-export type EntryVariant = 'token' | 'login';
+export type EntryVariant = 'token' | 'login' | 'apps';
 
-const ENTRY_VARIANTS: readonly EntryVariant[] = ['token', 'login'];
+const ENTRY_VARIANTS: readonly EntryVariant[] = ['token', 'login', 'apps'];
 
 /** The entry variant `search` names; `null` for none, or for one the kit does not know. */
 export function entryVariantOf(search: string): EntryVariant | null {

@@ -1,6 +1,6 @@
 {
   "name": "@leanscope/app-kit-angular",
-  "version": "1.0.0-rc.10",
+  "version": "1.0.0-rc.11",
   "description": "Build Angular apps on LeanScope choreos: session, login, launch, session binding, generic UI and a brandable design system.",
   "license": "MIT",
   "repository": {
