@@ -12,7 +12,7 @@ import {
   supportModeOf,
   type AppSummary,
 } from '@leanscope/app-kit-angular';
-import { BrandService, DsButton } from '@leanscope/app-kit-angular/design-system';
+import { BrandService, DsButton, DsLoadingLine } from '@leanscope/app-kit-angular/design-system';
 import { AccountMenu } from './account-menu';
 
 const TEXT = {
@@ -68,7 +68,7 @@ interface RepositoryGroup {
 @Component({
   selector: 'ls-apps-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AccountMenu, DsButton, RouterLink],
+  imports: [AccountMenu, DsButton, DsLoadingLine, RouterLink],
   template: `
     <main>
       <header>
@@ -84,7 +84,7 @@ interface RepositoryGroup {
       @if (error(); as message) {
         <p class="error" role="alert">{{ message }}</p>
       } @else if (groups() === null) {
-        <p class="hint" aria-live="polite">{{ text().loading }}</p>
+        <p class="hint busy" aria-live="polite"><ds-loading-line />{{ text().loading }}</p>
       } @else if (groups()!.length === 0) {
         <p class="hint">{{ list()!.length ? text().noneHere : text().none }}</p>
         @if (list()!.length) {
@@ -213,6 +213,16 @@ interface RepositoryGroup {
     .hint {
       margin: 0;
       color: var(--color-muted);
+    }
+    .busy {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+    .busy ds-loading-line {
+      --loading-line-height: 1.5em;
+      flex: none;
+      color: var(--color-accent);
     }
     .error {
       margin: 0;

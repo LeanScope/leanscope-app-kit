@@ -60,6 +60,18 @@ describe('AppsPage', () => {
     expect(navigate).toHaveBeenCalledExactlyOnceWith(['/'], { queryParams: { repo: '7', app: 'only', supportMode: 'dev' } });
   });
 
+  it('shows the busy line only while the apps are read', async () => {
+    let answer!: (apps: AppSummary[]) => void;
+    const { fixture, el, titles } = await setup(() => new Promise<AppSummary[]>((resolve) => (answer = resolve)));
+    expect(el.querySelector('[aria-live] ds-loading-line')).not.toBeNull();
+    answer([app('a', 3, HERE)]);
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(titles()).toEqual(['App a']);
+    });
+    expect(el.querySelector('ds-loading-line')).toBeNull();
+  });
+
   it('says how an app gets here when none does, and shows all on request', async () => {
     const { fixture, el, titles } = await setup(async () => [app('b', 7, ELSEWHERE)]);
     expect(el.querySelector('.hint')!.textContent).toContain('uiBaseUrl');

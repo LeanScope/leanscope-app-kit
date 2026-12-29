@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.0.0-rc.12 — 2026-12-29
+
+- **`AppsPage` moves while it reads the repositories**: the brand's busy line (`ds-loading-line`), as in the
+  chat, stands before the text. Reading every repository can take a while, and the page looked stuck.
+- `@leanscope/app-kit-utils` is unchanged; it carries the same version.
+
 ## 1.0.0-rc.11 — 2026-12-29
 
 - **`AppsPage`** in `…/ui`: an app opened directly lists the app resources that open at its own address,

@@ -44,5 +44,5 @@ An app's own script can read the settings: `import { readAppEnv } from '@leansco
 Until the package is on npm, from the file of a GitHub release:
 
 ```sh
-npm install -D https://github.com/LeanScope/leanscope-app-kit/releases/download/v1.0.0-rc.11/leanscope-app-kit-utils-1.0.0-rc.11.tgz
+npm install -D https://github.com/LeanScope/leanscope-app-kit/releases/download/v1.0.0-rc.12/leanscope-app-kit-utils-1.0.0-rc.12.tgz
 ```
