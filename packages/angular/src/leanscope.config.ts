@@ -91,23 +91,35 @@ export function diagnosticsUrlFor(config: Pick<LeanScopeConfig, 'agentUiUrl'>, s
   return url.toString();
 }
 
-/** What is missing before a session can start, as hints for the user. Empty when ready. */
+/**
+ * What the app itself still needs, as hints for the user: the agent server and the login. Empty when
+ * ready. Repository and choreo are not among it: the session names both.
+ */
 export function missingConfig(config: LeanScopeConfig): string[] {
   const missing: string[] = [];
   if (!config.agentServerUrl.trim()) {
     missing.push('agentServerUrl in src/environments/environment.ts');
-  }
-  if (!config.choreoScenarioGuid.trim()) {
-    missing.push('LEANSCOPE_CHOREO_SCENARIO_GUID in .env');
-  }
-  if (!config.repositoryId?.trim()) {
-    missing.push('LEANSCOPE_REPOSITORY_ID in .env');
   }
   if (!config.supabaseUrl?.trim()) {
     missing.push('LEANSCOPE_SUPABASE_URL in .env');
   }
   if (!config.supabaseAnonKey?.trim()) {
     missing.push('LEANSCOPE_SUPABASE_ANON_KEY in .env');
+  }
+  return missing;
+}
+
+/**
+ * What is missing before the app can start a session of a choreo by itself, without an app resource
+ * (local development): `missingConfig`, the choreo and its repository.
+ */
+export function missingSessionConfig(config: LeanScopeConfig): string[] {
+  const missing = missingConfig(config);
+  if (!config.choreoScenarioGuid.trim()) {
+    missing.push('LEANSCOPE_CHOREO_SCENARIO_GUID in .env');
+  }
+  if (!config.repositoryId?.trim()) {
+    missing.push('LEANSCOPE_REPOSITORY_ID in .env');
   }
   return missing;
 }

@@ -26,7 +26,7 @@ import type {
   StepComment,
   Step,
 } from './agent-server.types';
-import { LEANSCOPE_CONFIG, LEANSCOPE_FETCH, controllerUrlFor, diagnosticsUrlFor, missingConfig } from './leanscope.config';
+import { LEANSCOPE_CONFIG, LEANSCOPE_FETCH, controllerUrlFor, diagnosticsUrlFor, missingSessionConfig } from './leanscope.config';
 import { LeanScopeAuthService } from './leanscope-auth.service';
 import { LeanScopeLaunch } from './leanscope-launch.service';
 import { AppLauncher } from './app-launcher.service';
@@ -202,7 +202,7 @@ export class LeanScopeSessionService {
     // A choreo named by the caller stands in for the app's entry choreo.
     const choreo = overrides.choreoScenarioGuid?.trim() || this.launch.choreoScenarioGuid();
     const repositoryId = this.launch.repositoryId();
-    const missing = missingConfig({ ...this.config, choreoScenarioGuid: choreo, repositoryId });
+    const missing = missingSessionConfig({ ...this.config, choreoScenarioGuid: choreo, repositoryId });
     if (missing.length > 0) {
       this.fail(`Missing configuration: ${missing.join('; ')}.`);
       return;

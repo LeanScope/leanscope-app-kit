@@ -17,10 +17,12 @@ import {
   type SessionConnectResult,
 } from '@leanscope/app-kit-angular';
 import { BrandService, DsButton, DsIcon } from '@leanscope/app-kit-angular/design-system';
+import { AccountMenu } from './account-menu';
 
 const TEXT = {
   en: {
     title: 'Connect to a running session',
+    direct: 'You normally open this app from LeanScope. Here you can join a session that is already running.',
     hint: 'Paste the session token or the whole address of the running session. It is kept in this browser tab only.',
     label: 'Session token or session address',
     showLabel: 'Show the input',
@@ -35,6 +37,8 @@ const TEXT = {
   },
   de: {
     title: 'Mit laufender Session verbinden',
+    direct:
+      'Normalerweise wird diese App aus LeanScope heraus geöffnet. Hier geht es direkt zu einer Session, die schon läuft.',
     hint: 'Session-Token oder ganze Adresse der laufenden Session einfügen. Die Eingabe bleibt nur in diesem Browser-Tab.',
     label: 'Session-Token oder Session-Adresse',
     showLabel: 'Eingabe zeigen',
@@ -60,19 +64,26 @@ const TEXT = {
  * loads the app's start page anew, which continues the session from the tab's storage
  * (`LeanScopeLaunch.capture()`), just as it does for `?sessionToken=`.
  *
+ * It also serves as the start page of an app opened directly: it then says that apps are normally
+ * opened from LeanScope. Whoever is signed in finds the account menu at the top right.
+ *
  * German for a `de` locale (LEANSCOPE_CONFIG), else English; `language` overrides it, also as the
  * route's `data` (with `withComponentInputBinding()`).
  */
 @Component({
   selector: 'ls-session-connect-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DsButton, DsIcon],
+  imports: [AccountMenu, DsButton, DsIcon],
   template: `
     <main>
+      <ls-account-menu class="account" />
       <!-- The field has no name: even a submit without the app would not put it on the address. -->
       <form class="card" (submit)="connect($event)">
         <img class="logo" [src]="brand().wordmark ?? brand().logo" [alt]="brand().name" />
         <h1>{{ text().title }}</h1>
+        @if (!launch.address()) {
+          <p class="hint direct">{{ text().direct }}</p>
+        }
         <p class="hint" id="ls-connect-hint">{{ text().hint }}</p>
 
         <label for="ls-connect-token">{{ text().label }}</label>
@@ -115,6 +126,7 @@ const TEXT = {
   `,
   styles: `
     main {
+      position: relative;
       display: grid;
       grid-template-columns: min(100%, 26rem);
       place-content: center;
@@ -123,6 +135,11 @@ const TEXT = {
       padding: var(--space-4);
       background: var(--page-background);
       color: var(--color-text);
+    }
+    .account {
+      position: absolute;
+      top: var(--space-4);
+      right: var(--space-4);
     }
     .card {
       display: grid;
@@ -146,6 +163,10 @@ const TEXT = {
       margin: 0 0 var(--space-3);
       color: var(--color-muted);
       font-size: var(--text-sm);
+    }
+    .hint.direct {
+      margin-bottom: 0;
+      color: var(--color-text);
     }
     label {
       font-size: var(--text-sm);
@@ -188,7 +209,7 @@ const TEXT = {
 })
 export class SessionConnectPage {
   private readonly doc = inject(DOCUMENT);
-  private readonly launch = inject(LeanScopeLaunch);
+  protected readonly launch = inject(LeanScopeLaunch);
   private readonly redirect = inject(LEANSCOPE_REDIRECT);
   private readonly locale = inject(LEANSCOPE_CONFIG, { optional: true })?.locale;
   protected readonly brand = inject(BrandService).brand;
