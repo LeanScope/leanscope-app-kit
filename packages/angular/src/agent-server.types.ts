@@ -411,6 +411,7 @@ export interface StepComment {
   status?: string;
   /** ISO-8601 time it was written. */
   createdAt?: string;
+  /** Who wrote it; absent when it was written without a login. */
   userEmail?: string;
 }
 

@@ -71,7 +71,7 @@ export type SessionState =
  *   speak()    → POST …/speak: a step of a recorded conversation, spoken in its persona's voice
  *   cancelSpeech() → DELETE …/speak: supersedes everything speak() asked for
  *   listComments() / addComment() / deleteComment() → …/steps/<step>/comments: comments on a
- *              step of a recorded session, on the session token alone
+ *              step of a recorded session, on the session token; a new one names its author
  *   listRecordingComments() → …/recordings/<scenario>/comments: every step's comments in one read
  *
  * Repository reads go through a session as well: see RepositoryResourcesService.
@@ -385,11 +385,26 @@ export class LeanScopeSessionService {
     return result.ok ? { ok: true, value: result.value?.comments ?? [] } : result;
   }
 
-  /** Comments a step of a recorded session (`POST …/steps/<step>/comments`, 1–4000 characters). */
+  /**
+   * Comments a step of a recorded session (`POST …/steps/<step>/comments`, 1–4000 characters).
+   *
+   * The signed-in user is its author: their login goes along, and the server (0.225.0) stores its
+   * e-mail address as `userEmail`. When that login ran out, the answer is `login-expired` and
+   * nothing is sent, so nobody comments anonymously without knowing. Without a login (only a
+   * session token) the comment has no author.
+   */
   async addComment(stepGuid: string, text: string): Promise<CommentResult<StepComment>> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (this.auth.signedIn()) {
+      try {
+        headers['Authorization'] = `Bearer ${await this.auth.bearer()}`;
+      } catch (err) {
+        return { ok: false, status: 401, code: 'login-expired', message: messageOf(err) };
+      }
+    }
     const result = await this.commentCall<StepComment>(stepPath(stepGuid), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({ text }),
     });
     if (!result.ok) return result;

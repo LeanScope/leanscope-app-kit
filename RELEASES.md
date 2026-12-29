@@ -1,5 +1,16 @@
 # Release notes
 
+## 1.0.0-rc.13 — 2026-12-29
+
+- **A comment names its author.** `LeanScopeSessionService.addComment()` sends the signed-in user's
+  login along, and the agent server (0.225.0) stores its e-mail address as the comment's `userEmail`.
+  Without a login the comment has no author; an older server ignores the login.
+  - When the login ran out, nothing is sent and the result is `401` with the code `login-expired`.
+- **`ls-user-avatar`** (`…/ui`): a person's Gravatar by e-mail address, or else the initials. It is the
+  picture of `ls-account-menu`, now usable for anyone. **Privacy:** the browser sends a SHA-256 hash of
+  each address shown to gravatar.com.
+- `@leanscope/app-kit-utils` is unchanged; it carries the same version.
+
 ## 1.0.0-rc.12 — 2026-12-29
 
 - **`AppsPage` moves while it reads the repositories**: the brand's busy line (`ds-loading-line`), as in the

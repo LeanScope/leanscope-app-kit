@@ -533,8 +533,32 @@ describe('LeanScopeSessionService', () => {
     });
     const post = server.calls.find((c) => c.method === 'POST' && c.url.endsWith('/steps/step-1/comments'))!;
     expect(JSON.parse(String(post.init?.body))).toEqual({ text: 'so reden Handwerker' });
-    expect(new Headers(post.init?.headers).get('Authorization')).toBeNull();
+    // The login names the author of a new comment; the other comment calls need none.
+    expect(new Headers(post.init?.headers).get('Authorization')).toBe('Bearer login-jwt');
     expect(await service.deleteComment('step-1', 'c1')).toEqual({ ok: true, value: undefined });
+    service.stop();
+  });
+
+  it('comments without an author when nobody is signed in, but never when the login ran out', async () => {
+    const { server, service } = setup();
+    await service.start();
+    const auth = TestBed.inject(LeanScopeAuthService);
+    const posts = () => server.calls.filter((c) => c.method === 'POST' && c.url.endsWith('/comments'));
+
+    const bearer = vi.spyOn(auth, 'bearer').mockRejectedValue(new Error('The login ran out.'));
+    expect(await service.addComment('step-1', 'x')).toEqual({
+      ok: false,
+      status: 401,
+      code: 'login-expired',
+      message: 'The login ran out.',
+    });
+    expect(posts()).toHaveLength(0);
+
+    vi.spyOn(auth, 'signedIn').mockReturnValue(false);
+    bearer.mockClear();
+    expect(await service.addComment('step-1', 'x')).toMatchObject({ ok: true });
+    expect(bearer).not.toHaveBeenCalled();
+    expect(new Headers(posts()[0].init?.headers).get('Authorization')).toBeNull();
     service.stop();
   });
 
