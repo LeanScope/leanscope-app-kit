@@ -17,6 +17,9 @@
  *
  * Without a token the URL is the app's address: opening it launches the app (into `choreo`).
  *
+ * A one-time login code (`loginCode`) may come with the token: LeanScope launched the app for a
+ * signed-in user. It leaves the URL the same way and is exchanged for that login, once.
+ *
  * `supportMode` says how the agent server's support widget accompanies the session (see
  * `SupportMode`). It describes who opened the page, not the session, so it stays on the address
  * through every navigation, and the widget gets the same name on its own URL.
@@ -82,6 +85,9 @@ export function entryVariantOf(search: string): EntryVariant | null {
 
 /** The parameter a session token arrives on. It never stays on the URL. */
 export const SESSION_TOKEN_PARAM = 'sessionToken';
+
+/** The parameter a one-time login code arrives on, next to the session token (agent server 0.222.0). */
+export const LOGIN_CODE_PARAM = 'loginCode';
 
 /** What an app URL names. */
 export interface AppAddress {
@@ -173,6 +179,39 @@ export function takeSessionToken(search: string): { token: string | null; search
   params.delete(SESSION_TOKEN_PARAM);
   const rest = params.toString();
   return { token, search: rest ? `?${rest}` : '' };
+}
+
+/** `search` without its one-time login code, and the code it carried (or `null`). */
+export function takeLoginCode(search: string): { code: string | null; search: string } {
+  const params = new URLSearchParams(search);
+  const code = params.get(LOGIN_CODE_PARAM)?.trim() || null;
+  params.delete(LOGIN_CODE_PARAM);
+  const rest = params.toString();
+  return { code, search: rest ? `?${rest}` : '' };
+}
+
+/** A router URL (`/path?query#fragment`) without the session token and login code it may carry. */
+export function withoutCredentials(url: string): string {
+  const [beforeHash, ...fragment] = url.split('#');
+  const query = beforeHash.indexOf('?');
+  if (query < 0) return url;
+  const search = beforeHash.slice(query);
+  const { token, search: withoutToken } = takeSessionToken(search);
+  const { code, search: rest } = takeLoginCode(withoutToken);
+  if (!token && !code) return url;
+  return `${beforeHash.slice(0, query)}${rest}${fragment.length ? `#${fragment.join('#')}` : ''}`;
+}
+
+/**
+ * The part of `search` that names the app. On the login page that is the page the user is on the
+ * way to (`?returnUrl=…`), so a reload there still belongs to the same app.
+ */
+export function appSearchOf(search: string): string {
+  if (readAppAddress(search)) return search;
+  const returnUrl = new URLSearchParams(search).get('returnUrl');
+  if (!returnUrl) return search;
+  const query = returnUrl.split('#')[0].split('?')[1];
+  return query ? `?${query}` : '';
 }
 
 /**

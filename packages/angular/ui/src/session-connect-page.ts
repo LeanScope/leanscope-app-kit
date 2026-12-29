@@ -16,15 +16,13 @@ import {
   LeanScopeLaunch,
   type SessionConnectResult,
 } from '@leanscope/app-kit-angular';
-import { BrandService, DsButton } from '@leanscope/app-kit-angular/design-system';
+import { BrandService, DsButton, DsIcon } from '@leanscope/app-kit-angular/design-system';
 
 const TEXT = {
   en: {
     title: 'Connect to a running session',
     hint: 'Paste the session token or the whole address of the running session. It is kept in this browser tab only.',
     label: 'Session token or session address',
-    show: 'Show',
-    hide: 'Hide',
     showLabel: 'Show the input',
     hideLabel: 'Hide the input',
     connect: 'Connect',
@@ -39,8 +37,6 @@ const TEXT = {
     title: 'Mit laufender Session verbinden',
     hint: 'Session-Token oder ganze Adresse der laufenden Session einfügen. Die Eingabe bleibt nur in diesem Browser-Tab.',
     label: 'Session-Token oder Session-Adresse',
-    show: 'Zeigen',
-    hide: 'Verbergen',
     showLabel: 'Eingabe zeigen',
     hideLabel: 'Eingabe verbergen',
     connect: 'Verbinden',
@@ -59,7 +55,8 @@ const TEXT = {
  *
  *   { path: 'connect', loadComponent: () => import('@leanscope/app-kit-angular/ui').then((m) => m.SessionConnectPage) }
  *
- * The route needs no guard: the token is the authorization. Once the session is found, the page
+ * The route needs no guard: the token is the authorization. An app with `loginRequired` puts
+ * `authGuard` on it, so the login comes first and the session opens right away. Once the session is found, the page
  * loads the app's start page anew, which continues the session from the tab's storage
  * (`LeanScopeLaunch.capture()`), just as it does for `?sessionToken=`.
  *
@@ -69,7 +66,7 @@ const TEXT = {
 @Component({
   selector: 'ls-session-connect-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DsButton],
+  imports: [DsButton, DsIcon],
   template: `
     <main>
       <!-- The field has no name: even a submit without the app would not put it on the address. -->
@@ -93,14 +90,16 @@ const TEXT = {
           />
           <button
             ds-button
-            variant="secondary"
+            variant="ghost"
+            size="icon"
             type="button"
             class="toggle"
             aria-controls="ls-connect-token"
             [attr.aria-label]="shown() ? text().hideLabel : text().showLabel"
+            [title]="shown() ? text().hideLabel : text().showLabel"
             (click)="shown.set(!shown())"
           >
-            {{ shown() ? text().hide : text().show }}
+            <ds-icon [name]="shown() ? 'eye-off' : 'eye'" />
           </button>
         </div>
 
@@ -122,7 +121,7 @@ const TEXT = {
       box-sizing: border-box;
       min-height: 100dvh;
       padding: var(--space-4);
-      background: linear-gradient(180deg, var(--color-bg) 0%, var(--color-surface-sunken) 100%);
+      background: var(--page-background);
       color: var(--color-text);
     }
     .card {
@@ -153,15 +152,21 @@ const TEXT = {
       font-weight: 600;
     }
     .field {
+      position: relative;
       display: flex;
-      gap: var(--space-2);
+    }
+    .toggle {
+      position: absolute;
+      top: 0.125rem;
+      right: 0.125rem;
+      color: var(--color-muted);
     }
     input {
       flex: 1;
       box-sizing: border-box;
       min-width: 0;
       min-height: 2.5rem;
-      padding: 0 var(--space-3);
+      padding: 0 2.625rem 0 var(--space-3);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-sm);
       background: var(--color-surface);

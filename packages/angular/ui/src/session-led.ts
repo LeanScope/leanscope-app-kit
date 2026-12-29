@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, inject, input, signal } from '@angular/core';
 import {
   LEANSCOPE_CONFIG,
   LeanScopeSessionService,
@@ -12,7 +12,7 @@ import { SessionDonut } from './session-donut';
 /**
  * Adds a hover tip to the element that shows the session's connection LED (as in the agent server UI):
  * - hover: how long the session still runs (countdown ring + live countdown) and a QR code that
- *   opens this page with the same session on a phone;
+ *   opens this page with the same session on a phone; `note` goes above them;
  * - Shift + hover: the app's and the agent server's version;
  * - Shift + click: opens this session's server log in a new tab (needs `agentUiUrl`).
  *
@@ -44,14 +44,19 @@ import { SessionDonut } from './session-donut';
           <span class="hint">{{ text.openLog }}</span>
         }
       </span>
-    } @else if (countdown(); as countdown) {
+    } @else if (hovered() && !shift() && (note() || countdown())) {
       <span class="ls-led-tip" role="tooltip">
-        <span class="countdown">
-          @if (fraction() !== null) {
-            <ls-session-donut [fraction]="fraction()!" />
-          }
-          <span>{{ countdown }}</span>
-        </span>
+        @if (note()) {
+          <span class="note">{{ note() }}</span>
+        }
+        @if (countdown(); as countdown) {
+          <span class="countdown">
+            @if (fraction() !== null) {
+              <ls-session-donut [fraction]="fraction()!" />
+            }
+            <span>{{ countdown }}</span>
+          </span>
+        }
         @if (handoff(); as handoff) {
           <span class="handoff">
             @if (qr()?.url === handoff.url) {
@@ -91,8 +96,13 @@ import { SessionDonut } from './session-donut';
       font-size: var(--text-xs);
       font-weight: 600;
       font-variant-numeric: tabular-nums;
+      width: max-content;
       white-space: nowrap;
       pointer-events: none;
+    }
+    .note {
+      max-width: 18rem;
+      white-space: normal;
     }
     .countdown {
       display: inline-flex;
@@ -131,14 +141,19 @@ import { SessionDonut } from './session-donut';
   `,
 })
 export class SessionLed {
-  private readonly session = inject(LeanScopeSessionService);
+  private readonly injector = inject(Injector);
   protected readonly text = inject(LEANSCOPE_CONFIG, { optional: true })?.locale?.toLowerCase().startsWith('de') ? TEXT.de : TEXT.en;
 
+  /** The session the LED is about; without one, the app's own (`LeanScopeSessionService` in root). */
+  readonly session = input<LeanScopeSessionService | null>();
+  /** What the LED's colour means, as the tip's first line (an LED without a text of its own). */
+  readonly note = input<string | null>(null);
   /** This app's name, shown on Shift-hover before its version. */
   readonly appName = input('App');
   /** This app's version, shown on Shift-hover next to the server's. */
   readonly appVersion = input<string | null>(null);
 
+  private readonly shown = computed(() => this.session() ?? this.injector.get(LeanScopeSessionService));
   protected readonly hovered = signal(false);
   protected readonly shift = signal(false);
   private readonly now = signal(Date.now());
@@ -146,14 +161,14 @@ export class SessionLed {
 
   /** Shift held over the LED, with a log to open. */
   protected readonly armed = computed(
-    () => this.hovered() && this.shift() && this.session.diagnosticsUrl() !== null,
+    () => this.hovered() && this.shift() && this.shown().diagnosticsUrl() !== null,
   );
 
   /** Shift-hover: the app's and the server's version. */
   protected readonly versions = computed(() => {
     if (!this.hovered() || !this.shift()) return null;
     const app = this.appVersion();
-    const server = this.session.serverVersion();
+    const server = this.shown().serverVersion();
     return [app && `${this.appName()} v${app}`, `Agent Server ${server ? `v${server}` : this.text.versionUnknown}`]
       .filter(Boolean)
       .join(' · ');
@@ -161,19 +176,19 @@ export class SessionLed {
 
   /** Hover: how long the session still runs. */
   protected readonly countdown = computed(() => {
-    if (!this.hovered() || this.shift() || !this.session.session()) return null;
-    const left = formatSessionCountdown(this.session.expiresAt(), this.now());
+    if (!this.hovered() || this.shift() || !this.shown().session()) return null;
+    const left = formatSessionCountdown(this.shown().expiresAt(), this.now());
     return left === null ? this.text.noLimit : `${this.text.endsIn} ${left}`;
   });
 
   /** Share of the session's lifetime left, for the ring; null without a deadline. */
   protected readonly fraction = computed(() =>
-    sessionRemainingFraction(this.session.expiresAt(), this.session.startedAt(), this.now()),
+    sessionRemainingFraction(this.shown().expiresAt(), this.shown().startedAt(), this.now()),
   );
 
   /** The link that opens this page with the same session on another device. */
   protected readonly handoff = computed(() => {
-    const url = sessionHandoffUrl(this.session.session()?.sessionToken ?? '');
+    const url = sessionHandoffUrl(this.shown().session()?.sessionToken ?? '');
     return url ? { url, loopback: isLoopbackUrl(url) } : null;
   });
 
@@ -221,7 +236,7 @@ export class SessionLed {
   }
 
   protected click(event: MouseEvent): void {
-    const url = this.session.diagnosticsUrl();
+    const url = this.shown().diagnosticsUrl();
     if (!event.shiftKey || !url) return;
     event.preventDefault();
     openInNewTab(url);

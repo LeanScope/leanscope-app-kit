@@ -15,6 +15,15 @@ describe('sessionHandoffUrl', () => {
     );
   });
 
+  it('leaves an entry variant behind, but keeps the app’s own', () => {
+    expect(sessionHandoffUrl('t', windowAt('http://app.example/?repo=7&variant=login'))).toBe(
+      'http://app.example/?repo=7&sessionToken=t',
+    );
+    expect(sessionHandoffUrl('t', windowAt('http://app.example/?variant=report'))).toBe(
+      'http://app.example/?variant=report&sessionToken=t',
+    );
+  });
+
   it('is null without a token', () => {
     expect(sessionHandoffUrl('', windowAt('http://app.example/'))).toBeNull();
   });

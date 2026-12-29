@@ -12,10 +12,11 @@ Requires Angular 22 and LeanScope Agent Server 0.216.0 or newer.
 |---|---|
 | `@leanscope/app-kit-angular` | `provideLeanScope`, `LeanScopeSessionService`, `LeanScopeAuthService`, `authGuard`, `LeanScopeLaunch`, `AppAddress`, `AppLauncherService`, `LeanScopeAppsService`, `RepositoryResourcesService`, `SessionMcpGateway` (the session's MCP servers), the session countdown and handoff link, the agent server's types, answer fields, pending uploads, the session model |
 | `@leanscope/app-kit-angular/binding` | `provideSessionBinding`, `LeanScopeSessionBinding`: which area of a screen stands for which choreo, which slot for which field |
-| `@leanscope/app-kit-angular/ui` | `ls-pending-step-form`, `ls-support-widget`, `ls-sync-notice`, `[lsArea]`, `[lsSessionLed]`, `ls-session-donut`, `SessionConnectPage`, the transcript |
+| `@leanscope/app-kit-angular/ui` | `ls-pending-step-form`, `ls-support-widget`, `ls-sync-notice`, `[lsArea]`, `[lsSessionLed]`, `ls-session-donut`, `SessionConnectPage`, the transcript, and the frame of an app: `ls-app-shell` with `ShellContext`, `ls-section-bar`, `nav[lsNavTabs]`, `ls-panel-toggle`, `ls-session-light`, `ls-account-menu` |
 | `@leanscope/app-kit-angular/chat` | The parts of a screen that asks a session questions: `ls-chat-composer` (the question field), `ls-chat-examples` (example questions as cards), `ls-chat-examples-drawer`, `ls-chat-answer-card` (an answer under its question; the answer is the card's content) and `ls-chat-thinking-card` (the question in progress, with what the session is doing and the seconds since). They only emit; the app decides how the session gets the question. |
-| `@leanscope/app-kit-angular/design-system` | `DsButton`, `DsChip`, `DsIcon`, `DsLoadingLine`, `DsMarkdown`, `DsStatus`, … and `BrandService` with its `BRAND_ID` token and the brand's ECharts theme |
+| `@leanscope/app-kit-angular/design-system` | `DsButton`, `DsChip`, `DsIcon`, `DsLoadingLine`, `DsMarkdown`, `DsSearchField`, `DsConfirmButton`, `DsStatus`, … and `BrandService` with its `BRAND_ID` token and the brand's ECharts theme |
 | `@leanscope/app-kit-angular/styles/tokens` | the design tokens (Sass): `@use '@leanscope/app-kit-angular/styles/tokens';` |
+| `@leanscope/app-kit-angular/styles/mixins` | Sass mixins: `page-fade`, the page's ground fading in behind a bar that sticks to the bottom |
 
 ## Use
 
@@ -36,11 +37,52 @@ export const appConfig: ApplicationConfig = {
 `dompurify` and `marked` are peer dependencies (the markdown component uses them). `qrcode` is an
 optional one: with it, `[lsSessionLed]` shows a QR code that opens the session on a phone.
 
+### The frame of an app
+
+`AppShell` is one parent route; the pages are its children and fill it with `height: 100%`:
+
+```ts
+{
+  path: '',
+  loadComponent: () => import('@leanscope/app-kit-angular/ui').then((m) => m.AppShell),
+  children: [ … ],
+}
+```
+
+A page writes its breadcrumb and its session's state to `ShellContext` (`crumbs`, `status`). The app
+brings the LeanScope logo as `public/leanscope-logo.svg`. Below the shell, a page with several views
+puts its tabs into the section bar:
+
+```html
+<ls-section-bar>
+  <ls-panel-toggle lsBarStart side="left" [(open)]="catalogOpen" [available]="view() === 'ask'"
+    controls="catalog" showLabel="Show the catalog" hideLabel="Hide the catalog" />
+  <nav lsNavTabs aria-label="View">
+    <button type="button" [attr.aria-current]="view() === 'ask' ? 'page' : null">Ask</button>
+  </nav>
+</ls-section-bar>
+```
+
+`ls-account-menu`, part of the shell, shows the user's Gravatar: the browser sends a SHA-256 hash of
+the e-mail address to gravatar.com. Say so in the app's privacy notice.
+
+### Require a login
+
+By default a session token opens the app without a login, e.g. for participants without an account.
+With `provideLeanScope({ …, loginRequired: true })` the token alone is enough only inside a host's
+iframe. Elsewhere `authGuard` asks for the login first, and the session opens right after it. Put
+the guard on every route that shows a session, the connect page included.
+
+An app that LeanScope launches for a signed-in user takes the login along (agent server 0.222.0): a
+one-time `loginCode` on the address, exchanged by `LeanScopeLaunch.capture()`.
+
+This is a gate in the app. The agent server accepts a session token by itself.
+
 ### Join a running session
 
 `SessionConnectPage` takes the token, or the whole address, of a running session in a masked
 field. The token never gets onto the app's address. The route needs no guard, because the token is
-the authorization:
+the authorization (with `loginRequired`, put `authGuard` on it):
 
 ```ts
 // app.routes.ts
@@ -76,7 +118,7 @@ npm install @leanscope/app-kit-angular
 Until then, from the file of a GitHub release (no registry needed):
 
 ```sh
-npm install https://github.com/LeanScope/leanscope-app-kit/releases/download/v1.0.0-rc.8/leanscope-app-kit-angular-1.0.0-rc.8.tgz
+npm install https://github.com/LeanScope/leanscope-app-kit/releases/download/v1.0.0-rc.9/leanscope-app-kit-angular-1.0.0-rc.9.tgz
 ```
 
 The starter [angular-example-quickstart](https://github.com/LeanScope/angular-example-quickstart)

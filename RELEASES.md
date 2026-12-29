@@ -1,5 +1,46 @@
 # Release notes
 
+## 1.0.0-rc.9 — 2026-12-29
+
+One shell for every app, and a login that can be required.
+
+**`…/ui`: the frame of an app**
+
+- **`ls-app-shell`** (`AppShell`) with **`ShellContext`**: logo, breadcrumb, and at the right end the
+  session's light, the account and the LeanScope logo, which links to leanscope.ai. It steps aside
+  inside a host's iframe (or with `?embedded`) and does not print.
+- **`ls-session-light`**: the session's LED without a text. Its meaning is read out and stands in
+  the hover tip, above the time left and the QR code.
+- **`ls-account-menu`**: the user's picture, with "Sign out" in its menu. Signing out leaves the
+  session too. **Privacy:** the picture is the user's Gravatar, so the browser sends a SHA-256 hash
+  of the e-mail address to gravatar.com. Without one, the initials show.
+- **`ls-section-bar`**, **`ls-panel-toggle`** and **`nav[lsNavTabs]`**: the bar with an app's
+  sections as tabs. The tabs keep their place in every view, and one white pill slides between them.
+- `[lsSessionLed]` takes a `session` (for an app whose session is not the root one) and a `note`,
+  the first line of its tip.
+- `SessionConnectPage` shows and hides its input with an eye icon inside the field.
+
+**Login**
+
+- **`loginRequired`** in `provideLeanScope`: a session token alone no longer opens the app, however
+  it got there (address, QR code, pasted). `authGuard` asks for the login first; the token waits in
+  the tab and opens its session afterwards. Inside a host's iframe the token is still enough. Off by
+  default. It is a gate in the app: the agent server still accepts the token by itself.
+- **An app launched from LeanScope takes the login along.** `LeanScopeLaunch.capture()` exchanges the
+  one-time `loginCode` on the address (agent server 0.222.0) and `authGuard` waits for it. Such a
+  login lasts about an hour and is not renewed; the session goes on without it, and the next launch
+  asks for a login. With an older server nothing changes.
+- The link behind the QR code no longer carries `?variant=token` or `login`.
+
+**`…/design-system`, `…/chat` and styles**
+
+- **`--page-background`**: the ground every page lies on, fixed to the window. The mixin `page-fade`
+  in `@leanscope/app-kit-angular/styles/mixins` fades it in behind a bar that sticks to the bottom.
+- **`ds-search-field`**, and **`ds-confirm-button`**: a trash button that asks in its own place.
+- Icons `eye` and `eye-off`; **`send` is a paper plane now**, on a round button in
+  `ls-chat-composer`.
+- `@leanscope/app-kit-utils` is unchanged; it carries the same version.
+
 ## 1.0.0-rc.8 — 2026-12-28
 
 - **Entry variants: `?variant=` on the address says which screen the app starts with.** An app

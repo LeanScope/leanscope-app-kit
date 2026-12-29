@@ -5,7 +5,16 @@ import { LEANSCOPE_CONFIG, LEANSCOPE_FETCH } from './leanscope.config';
 interface AuthSession {
   email: string;
   accessToken: string;
-  refreshToken: string;
+  /** Absent for a login LeanScope handed over (`acceptLogin`): it ends with its access token. */
+  refreshToken?: string;
+  /** When `accessToken` runs out, in ms since the epoch. */
+  expiresAt: number;
+}
+
+/** A login LeanScope hands over when it launches the app (see `LeanScopeLaunch.capture()`). */
+export interface HandedOverLogin {
+  email: string;
+  accessToken: string;
   /** When `accessToken` runs out, in ms since the epoch. */
   expiresAt: number;
 }
@@ -20,7 +29,12 @@ const RENEW_BEFORE_MS = 60_000;
  *   signIn(email, password) → POST <supabaseUrl>/auth/v1/token?grant_type=password
  *   bearer()                → the login JWT for `Authorization: Bearer …`, renewed when it is
  *                             about to run out (…?grant_type=refresh_token)
+ *   acceptLogin(login)      → takes over the login LeanScope launched the app with
  *   signOut()               → forgets the login, here and at Supabase
+ *
+ * A handed-over login cannot be renewed: LeanScope keeps its refresh token, which works only once.
+ * `signedIn` stays true after it ran out, because the running session does not need it; the next
+ * `bearer()` then ends it, and the app asks for the login.
  *
  * The agent server runs a session on its own LLM keys when the signed-in user reaches the
  * repository, so the app holds no secret: the URL and the anon key are public values.
@@ -53,24 +67,40 @@ export class LeanScopeAuthService {
   async bearer(): Promise<string> {
     const session = this._session();
     if (!session) throw new Error('Not signed in.');
-    if (session.expiresAt - Date.now() > RENEW_BEFORE_MS) return session.accessToken;
+    const left = session.expiresAt - Date.now();
+    if (left > RENEW_BEFORE_MS) return session.accessToken;
+    if (!session.refreshToken) {
+      if (left > 0) return session.accessToken;
+      this.store(null);
+      throw new Error('The login ran out.');
+    }
     return (await this.renew(session)).accessToken;
+  }
+
+  /** Takes over a login LeanScope hands over; a renewable login of the same user stays. */
+  acceptLogin(login: HandedOverLogin): void {
+    const current = this._session();
+    if (current?.refreshToken && current.email.toLowerCase() === login.email.toLowerCase()) return;
+    this.store({ email: login.email, accessToken: login.accessToken, expiresAt: login.expiresAt });
   }
 
   signOut(): void {
     const session = this._session();
     this.store(null);
-    if (!session || !this.configured) return;
+    // A handed-over login is LeanScope's own: ending it at Supabase would sign the user out there.
+    if (!session?.refreshToken || !this.configured) return;
     // Best effort: also ends the login at Supabase, so the refresh token is worth nothing.
     void this.fetch(`${this.base()}/logout`, {
       method: 'POST',
+      // The page may go right after signing out.
+      keepalive: true,
       headers: { apikey: this.config.supabaseAnonKey!.trim(), Authorization: `Bearer ${session.accessToken}` },
     }).catch(() => undefined);
   }
 
   /** One renewal at a time: a used refresh token is not accepted twice. */
   private renew(session: AuthSession): Promise<AuthSession> {
-    this.renewing ??= this.token('refresh_token', { refresh_token: session.refreshToken })
+    this.renewing ??= this.token('refresh_token', { refresh_token: session.refreshToken! })
       .then((renewed) => {
         this.store(renewed);
         return renewed;
@@ -134,8 +164,13 @@ export class LeanScopeAuthService {
 function readStored(): AuthSession | null {
   try {
     const stored = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<AuthSession> | null;
-    return stored?.accessToken && stored.refreshToken && typeof stored.expiresAt === 'number'
-      ? { email: stored.email ?? '', accessToken: stored.accessToken, refreshToken: stored.refreshToken, expiresAt: stored.expiresAt }
+    return stored?.accessToken && typeof stored.expiresAt === 'number'
+      ? {
+          email: stored.email ?? '',
+          accessToken: stored.accessToken,
+          ...(stored.refreshToken ? { refreshToken: stored.refreshToken } : {}),
+          expiresAt: stored.expiresAt,
+        }
       : null;
   } catch {
     return null;

@@ -1,12 +1,14 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type { SessionConfig } from './agent-server.types';
 import { LEANSCOPE_CONFIG, LEANSCOPE_FETCH, controllerUrlFor } from './leanscope.config';
-import { LeanScopeAuthService } from './leanscope-auth.service';
+import { LeanScopeAuthService, type HandedOverLogin } from './leanscope-auth.service';
 import {
   appKeyOf,
+  appSearchOf,
   entryVariantOf,
   readAppAddress,
   sessionTokenFromInput,
+  takeLoginCode,
   takeSessionToken,
   tokenFor,
   type AppAddress,
@@ -14,6 +16,8 @@ import {
 } from './app-address';
 
 const STORAGE_KEY = 'leanscope.sessionToken';
+/** How long the first page waits for the login a launch handed over, before it asks for one. */
+const LOGIN_CODE_TIMEOUT_MS = 8_000;
 
 /** An app resource (a Custom Agentic Session App) the app runs for. */
 export interface LaunchedApp {
@@ -45,7 +49,9 @@ export type SessionConnectResult = 'connected' | 'invalid' | 'gone' | 'unreachab
  *   and keeps it in this tab's sessionStorage, bound to `repo/app`, so a reload continues the
  *   session. It reads `GET …/config` for the session's repository, choreo and app; a token whose
  *   session is gone (`404`/`410`) is forgotten (`expired`), and the app launches again. No login
- *   is needed: the token authorizes the session's routes.
+ *   is needed, unless the app is set to `loginRequired`: the token authorizes the session's routes.
+ *   A one-time `loginCode` next to the token brings the login of the user LeanScope launched the
+ *   app for: `capture()` exchanges it, and `authGuard` waits for that (`loginHandover()`).
  * - **An app address without a token** (`?repo=…&app=…`): signed in, the app launches it
  *   (`POST /api/v1/apps/:appRef/launch`), which creates or resumes the user's session.
  * - **A token without an app** (the `run-choreo` plugin): the session alone.
@@ -85,6 +91,7 @@ export class LeanScopeLaunch {
   /** Waiting for `session()`: settled by `adopt()`. */
   private waiting: { resolve: (url: string) => void; reject: (err: Error) => void }[] = [];
   private configRead: Promise<void> = Promise.resolve();
+  private handover: Promise<void> | null = null;
 
   /** What the URL names: repository, app and choreo refs; `null` when it names no app. */
   readonly address = this._address.asReadonly();
@@ -127,9 +134,14 @@ export class LeanScopeLaunch {
     this.auth.signedIn() ? 'login' : this._sessionToken() ? 'session' : 'none',
   );
 
+  /** The exchange of a handed-over login code while it runs, else `null`. It never rejects. */
+  loginHandover(): Promise<void> | null {
+    return this.handover;
+  }
+
   /**
-   * Run once before the first navigation (see app.config.ts). Takes `?sessionToken=` off the
-   * address bar, so it is not bookmarked, shared or kept in the history, keeps it for this tab
+   * Run once before the first navigation (see app.config.ts). Takes `?sessionToken=` (and a
+   * `loginCode`, which it exchanges for the login) off the address bar, so it is not bookmarked, shared or kept in the history, keeps it for this tab
    * bound to the app the URL names, and starts reading the session's config. Resolves when that is
    * read (or failed); the app need not wait for it.
    */
@@ -138,11 +150,16 @@ export class LeanScopeLaunch {
     history: Pick<History, 'replaceState' | 'state'> = window.history,
   ): Promise<void> {
     const url = new URL(location.href);
-    const { token: handedOver, search } = takeSessionToken(url.search);
-    if (handedOver) history.replaceState(history.state, '', `${url.pathname}${search}${url.hash}`);
+    const { token: handedOver, search: withoutToken } = takeSessionToken(url.search);
+    const { code, search } = takeLoginCode(withoutToken);
+    if (handedOver || code) history.replaceState(history.state, '', `${url.pathname}${search}${url.hash}`);
     const variant = entryVariantOf(search);
     const asksForLogin = variant === 'login' && !this.auth.signedIn();
-    const token = variant === 'token' || asksForLogin ? null : handedOver;
+    // With a login code the login may be on its way: whether the token stays is decided then.
+    const awaitsLogin = asksForLogin && !!handedOver && !!code;
+    const token = variant === 'token' || (asksForLogin && !awaitsLogin) ? null : handedOver;
+    // On the login page, the app is the one the user is on the way to.
+    const appSearch = appSearchOf(search);
     if (token) {
       this.tokenKey = appKeyOf(search);
       writeStored({ token, appKey: this.tokenKey });
@@ -153,21 +170,27 @@ export class LeanScopeLaunch {
     } else {
       // A reload keeps its session; a URL that names another app does not.
       const stored = readStored();
-      const kept = tokenFor(stored, search);
+      const kept = tokenFor(stored, appSearch);
       if (kept) {
         this.tokenKey = stored!.appKey;
         this._sessionToken.set(kept);
       } else if (stored) {
         console.info(
           `[launch] the kept session token belongs to app "${stored.appKey || '(none)'}", ` +
-            `not to "${appKeyOf(search) || '(none)'}": forgotten`,
+            `not to "${appKeyOf(appSearch) || '(none)'}": forgotten`,
         );
         clearStored();
       }
     }
-    this.locate(search);
+    this.locate(appSearch);
     this.configRead = this._sessionToken() ? this.readConfig() : Promise.resolve();
-    return this.configRead;
+    if (!handedOver || !code) return this.configRead;
+    const handover = this.exchangeLoginCode(handedOver, code).then((signedIn) => {
+      if (!signedIn && awaitsLogin && this._sessionToken() === handedOver) this.dropToken();
+      this.handover = null;
+    });
+    this.handover = handover;
+    return Promise.all([this.configRead, handover]).then(() => undefined);
   }
 
   /**
@@ -235,6 +258,7 @@ export class LeanScopeLaunch {
    * at once when none can come.
    */
   async session(): Promise<string> {
+    if (this.handover) await this.handover;
     await this.configRead;
     const url = this.sessionUrl();
     if (url) return url;
@@ -254,6 +278,37 @@ export class LeanScopeLaunch {
     this.dropToken();
     this._address.set(null);
     this._adopted.set(null);
+  }
+
+  /**
+   * Exchanges the one-time code for the login LeanScope launched the app with (`POST
+   * /api/v1/apps/login-code`). `false` when it is used up, too old, or the server knows no codes:
+   * the app then asks for the login.
+   */
+  private async exchangeLoginCode(sessionToken: string, loginCode: string): Promise<boolean> {
+    const server = this.config.agentServerUrl.trim().replace(/\/+$/, '');
+    if (!server) return false;
+    try {
+      const res = await this.fetch(`${server}/api/v1/apps/login-code`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionToken, loginCode }),
+        signal: AbortSignal.timeout(LOGIN_CODE_TIMEOUT_MS),
+      });
+      const login = res.ok ? ((await res.json()) as Partial<HandedOverLogin>) : null;
+      if (login?.accessToken && typeof login.expiresAt === 'number') {
+        this.auth.acceptLogin({
+          email: login.email ?? '',
+          accessToken: login.accessToken,
+          expiresAt: login.expiresAt,
+        });
+        return true;
+      }
+      console.info(`[launch] the login was not handed over (${res.status})`);
+    } catch {
+      console.info('[launch] the login was not handed over (server not reached)');
+    }
+    return false;
   }
 
   /** Forgets the session token and what its session's config told. */

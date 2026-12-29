@@ -2,7 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 
 // A small inline icon set (24px grid, stroke = currentColor), so icons follow the brand colour.
 const PATHS: Record<string, string> = {
-  send: 'M5 12h13M13 6l6 6-6 6',
+  send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  'eye-off':
+    'M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.1M6.6 6.6A16.5 16.5 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2',
   pin: 'M12 17v4M8 3h8l-1 6 3 3H6l3-3-1-6z',
   unpin: 'M12 17v4M8 3h8l-1 6 3 3H6l3-3-1-6zM4 4l16 16',
   close: 'M6 6l12 12M18 6L6 18',
