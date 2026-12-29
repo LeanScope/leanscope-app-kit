@@ -1,5 +1,17 @@
 # Release notes
 
+## 1.0.0-rc.11 — 2026-12-29
+
+- **`AppsPage`** in `…/ui`: an app opened directly lists the app resources that open at its own address,
+  in every repository the user reaches, and starts the one picked. The app is then on the address, so the
+  page has its whole state; a pasted session token does not bring that. Made for local testing: set
+  `uiBaseUrl = http://localhost:<port>/` on the theme of an app resource of its own. Needs agent server
+  0.224.0; with an older one no app matches, and "Show all apps" lists every app.
+  - `scope: 'all'` lists the apps of every address, `connectLink: true` links to `/?variant=token`.
+- **Entry variant `apps`** (`/?variant=apps`), for `entryVariantGuard('apps')`.
+- **`opensAt(app, address)`**, and `uiBaseUrl` in `AppSummary`.
+- `@leanscope/app-kit-utils` is unchanged; it carries the same version.
+
 ## 1.0.0-rc.10 — 2026-12-29
 
 - **`SessionConnectPage` can be an app's start page.** Opened directly, without an app on the address,

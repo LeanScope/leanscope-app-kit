@@ -11,9 +11,10 @@ class Connect {}
 class Start {}
 
 describe('entryVariantOf', () => {
-  it('knows token and login, and nothing else', () => {
+  it('knows token, login and apps, and nothing else', () => {
     expect(entryVariantOf('?repo=7&variant=token')).toBe('token');
     expect(entryVariantOf('?variant=login')).toBe('login');
+    expect(entryVariantOf('?variant=apps')).toBe('apps');
     expect(entryVariantOf('?variant=report')).toBeNull();
     expect(entryVariantOf('?variant=')).toBeNull();
     expect(entryVariantOf('')).toBeNull();

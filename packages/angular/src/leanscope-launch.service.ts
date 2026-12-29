@@ -60,7 +60,7 @@ export type SessionConnectResult = 'connected' | 'invalid' | 'gone' | 'unreachab
  * - **None of these**: the build-time LEANSCOPE_REPOSITORY_ID and LEANSCOPE_CHOREO_SCENARIO_GUID
  *   (local development).
  *
- * An entry variant on the URL (`?variant=token`, or `login` while nobody is signed in) goes before
+ * An entry variant on the URL (`?variant=token` or `apps`, or `login` while nobody is signed in) goes before
  * a token on it: the URL then asks for that screen, not for this session. `capture()` still takes
  * the token off the address bar, but does not keep it.
  *
@@ -157,7 +157,7 @@ export class LeanScopeLaunch {
     const asksForLogin = variant === 'login' && !this.auth.signedIn();
     // With a login code the login may be on its way: whether the token stays is decided then.
     const awaitsLogin = asksForLogin && !!handedOver && !!code;
-    const token = variant === 'token' || (asksForLogin && !awaitsLogin) ? null : handedOver;
+    const token = variant === 'token' || variant === 'apps' || (asksForLogin && !awaitsLogin) ? null : handedOver;
     // On the login page, the app is the one the user is on the way to.
     const appSearch = appSearchOf(search);
     if (token) {

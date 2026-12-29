@@ -64,6 +64,8 @@ export interface AppSummary {
   openIn?: 'tab' | 'embedded';
   repositoryId: number;
   repositoryName?: string | null;
+  /** The page the app's own theme states (agent server 0.224.0); absent when it states none. */
+  uiBaseUrl?: string | null;
 }
 
 /** Response of `GET /api/v1/apps`. */
