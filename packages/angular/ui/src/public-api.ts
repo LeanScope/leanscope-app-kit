@@ -15,3 +15,4 @@ export * from './shell-context';
 export * from './support-widget';
 export * from './sync-notice';
 export * from './transcript';
+export * from './user-avatar';

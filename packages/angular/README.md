@@ -66,7 +66,8 @@ puts its tabs into the section bar:
 ```
 
 `ls-account-menu`, part of the shell, shows the user's Gravatar: the browser sends a SHA-256 hash of
-the e-mail address to gravatar.com. Say so in the app's privacy notice.
+the e-mail address to gravatar.com. Say so in the app's privacy notice. `<ls-user-avatar [email]="…" />`
+shows the same picture for anyone, e.g. the author of a comment; `--avatar-size` sets its size.
 
 ### Require a login
 
@@ -139,7 +140,7 @@ npm install @leanscope/app-kit-angular
 Until then, from the file of a GitHub release (no registry needed):
 
 ```sh
-npm install https://github.com/LeanScope/leanscope-app-kit/releases/download/v1.0.0-rc.12/leanscope-app-kit-angular-1.0.0-rc.12.tgz
+npm install https://github.com/LeanScope/leanscope-app-kit/releases/download/v1.0.0-rc.13/leanscope-app-kit-angular-1.0.0-rc.13.tgz
 ```
 
 The starter [angular-example-quickstart](https://github.com/LeanScope/angular-example-quickstart)

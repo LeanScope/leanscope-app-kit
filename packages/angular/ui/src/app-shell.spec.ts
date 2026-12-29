@@ -11,10 +11,10 @@ import {
   LeanScopeSessionService,
 } from '@leanscope/app-kit-angular';
 import { AppShell } from './app-shell';
-import { gravatarUrl, initialsOf } from './account-menu';
 import { NavTabs } from './nav-tabs';
 import { PanelToggle } from './panel-toggle';
 import { ShellContext } from './shell-context';
+import { gravatarUrl, initialsOf } from './user-avatar';
 
 const sessionOf = (token: string | null, version: string) =>
   ({
