@@ -149,7 +149,9 @@ import { ShellContext } from './shell-context';
     .breadcrumb a,
     .crumb-action,
     .crumb-text {
-      flex: 0 1 auto;
+      /* The crumbs before the page's own give way first. Both factors are 1 or more: with a sum
+         below 1 the browser shrinks by that fraction only, and the last crumb would run out. */
+      flex: 0 1000 auto;
       min-width: 2em;
       color: var(--color-muted);
       text-decoration: none;
@@ -186,7 +188,7 @@ import { ShellContext } from './shell-context';
       color: var(--color-text);
     }
     .current {
-      flex: 0 0.001 auto;
+      flex: 0 1 auto;
       min-width: 0;
       color: var(--color-text);
       font-weight: 600;
@@ -234,6 +236,16 @@ import { ShellContext } from './shell-context';
       }
       .leanscope img {
         height: 1.5rem;
+      }
+    }
+    /* On a phone the logo, the same link, stands in for "Home": the page's name gets the room. */
+    @media (max-width: 30rem) {
+      .breadcrumb {
+        overflow: clip;
+      }
+      .breadcrumb > a:first-child,
+      .breadcrumb > a:first-child + .separator {
+        display: none;
       }
     }
     @media print {
