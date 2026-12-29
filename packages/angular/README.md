@@ -49,7 +49,9 @@ optional one: with it, `[lsSessionLed]` shows a QR code that opens the session o
 }
 ```
 
-A page writes its breadcrumb and its session's state to `ShellContext` (`crumbs`, `status`). The app
+A page writes its breadcrumb and its session's state to `ShellContext` (`crumbs`, `status`). "Home"
+and the logo lead to the start of the open app and keep its session; `ShellContext.home` adds what else
+they do there, e.g. show the first tab. The app
 brings the LeanScope logo as `public/leanscope-logo.svg`. Below the shell, a page with several views
 puts its tabs into the section bar:
 
@@ -98,6 +100,10 @@ To show it on the start page's own address, `/?variant=token`, add a route befor
 { path: '', pathMatch: 'full', canMatch: [entryVariantGuard('token')], loadComponent: … SessionConnectPage },
 ```
 
+The page also suits as the start of an app opened directly: let the start page's guard lead there when
+the address names no session, app or choreo. It then says that apps are normally opened from LeanScope,
+and shows `ls-account-menu` to whoever is signed in.
+
 An app resource in LeanScope can set `variant` (agent server 0.220.0), and the server then opens the
 app at that address:
 
@@ -118,7 +124,7 @@ npm install @leanscope/app-kit-angular
 Until then, from the file of a GitHub release (no registry needed):
 
 ```sh
-npm install https://github.com/LeanScope/leanscope-app-kit/releases/download/v1.0.0-rc.9/leanscope-app-kit-angular-1.0.0-rc.9.tgz
+npm install https://github.com/LeanScope/leanscope-app-kit/releases/download/v1.0.0-rc.10/leanscope-app-kit-angular-1.0.0-rc.10.tgz
 ```
 
 The starter [angular-example-quickstart](https://github.com/LeanScope/angular-example-quickstart)

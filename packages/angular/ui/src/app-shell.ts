@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
+import { LeanScopeLaunch, appAddressParams } from '@leanscope/app-kit-angular';
 import { BrandService, DsIcon } from '@leanscope/app-kit-angular/design-system';
 import { AccountMenu } from './account-menu';
 import { SessionLight } from './session-light';
@@ -27,7 +28,7 @@ import { ShellContext } from './shell-context';
   template: `
     @if (!shell.embedded) {
       <header class="header">
-        <a routerLink="/" class="logo" [attr.aria-label]="brand().name + ' – Start'">
+        <a routerLink="/" [queryParams]="start()" (click)="home($event)" class="logo" [attr.aria-label]="brand().name + ' – Start'">
           @if (brand().wordmark; as wordmark) {
             <img [src]="wordmark" [alt]="brand().name" />
           } @else {
@@ -36,7 +37,7 @@ import { ShellContext } from './shell-context';
           }
         </a>
         <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a routerLink="/">Home</a>
+          <a routerLink="/" [queryParams]="start()" (click)="home($event)">Home</a>
           @for (crumb of shell.crumbs(); track $index; let last = $last) {
             <span class="separator" aria-hidden="true">
               <svg viewBox="0 0 16 16"><path d="M6.94 3.15l4.5 4.5a.5.5 0 0 1 0 .7l-4.5 4.5a.5.5 0 0 1-.71-.7L10.38 8 6.23 3.85a.5.5 0 0 1 .71-.7z" /></svg>
@@ -48,7 +49,7 @@ import { ShellContext } from './shell-context';
             } @else if (!crumb.link) {
               <span class="crumb-text" [title]="crumb.label">{{ crumb.label }}</span>
             } @else {
-              <a [routerLink]="crumb.link" [title]="crumb.label">{{ crumb.label }}</a>
+              <a [routerLink]="crumb.link" [queryParams]="crumb.link === '/' ? start() : null" [title]="crumb.label">{{ crumb.label }}</a>
             }
             @if (crumb.remove; as remove) {
               <button
@@ -263,4 +264,16 @@ import { ShellContext } from './shell-context';
 export class AppShell {
   protected readonly shell = inject(ShellContext);
   protected readonly brand = inject(BrandService).brand;
+  private readonly launch = inject(LeanScopeLaunch);
+  /** The open app's address (without it, the app would forget its session), minus the running choreo. */
+  protected readonly start = computed(() => {
+    const address = this.launch.address();
+    return address ? appAddressParams({ ...address, choreo: undefined }) : {};
+  });
+
+  protected home(event: MouseEvent): void {
+    // A click that opens a new tab leaves this page as it is.
+    if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    this.shell.home()?.();
+  }
 }

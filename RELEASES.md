@@ -1,5 +1,18 @@
 # Release notes
 
+## 1.0.0-rc.10 — 2026-12-29
+
+- **`SessionConnectPage` can be an app's start page.** Opened directly, without an app on the address,
+  it says that apps are normally opened from LeanScope. It also shows `ls-account-menu`, so whoever is
+  signed in can sign out there.
+- **"Home" stays in the open app.** "Home", the logo and a crumb that links to `/` now keep the app's
+  address (`repo`, `app`, `supportMode`); without it the app forgot its session. A page can add what
+  "Home" does with **`ShellContext.home`**, e.g. show its first tab.
+- **`missingConfig` asks only for what the app itself needs**: the agent server and the login. The
+  session names repository and choreo. **`missingSessionConfig`** is the former list, for an app that
+  starts a session of a choreo by itself (local development).
+- `@leanscope/app-kit-utils`: without a `.env`, the hint asks for the login values only.
+
 ## 1.0.0-rc.9 — 2026-12-29
 
 One shell for every app, and a login that can be required.

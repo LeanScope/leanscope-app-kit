@@ -45,6 +45,12 @@ export class ShellContext {
   readonly embedded = isEmbedded(inject(DOCUMENT), inject(LEANSCOPE_FRAMED));
 
   readonly crumbs = signal<Crumb[]>([]);
+  /**
+   * What "Home" and the logo do besides leading to the start page of the open app, e.g. show its
+   * first tab. The link keeps the app's address, so its session stays open. A page clears it when
+   * it goes.
+   */
+  readonly home = signal<(() => void) | null>(null);
   /** Shown at the right end of the header; a page clears it when it goes. */
   readonly status = signal<ShellStatus | null>(null);
 }

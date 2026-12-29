@@ -4,6 +4,7 @@ import {
   LEANSCOPE_FETCH,
   LEANSCOPE_REDIRECT,
   LeanScopeAuthService,
+  LeanScopeLaunch,
 } from '@leanscope/app-kit-angular';
 import { SessionConnectPage } from './session-connect-page';
 
@@ -15,7 +16,7 @@ describe('SessionConnectPage', () => {
     sessionStorage.clear();
   });
 
-  async function setup(answer: () => Promise<Response>, locale = 'de') {
+  async function setup(answer: () => Promise<Response>, locale = 'de', { signedIn = false, search = '' } = {}) {
     const redirect = vi.fn();
     const fetchFn = vi.fn(answer);
     TestBed.configureTestingModule({
@@ -26,9 +27,10 @@ describe('SessionConnectPage', () => {
         },
         { provide: LEANSCOPE_FETCH, useValue: fetchFn },
         { provide: LEANSCOPE_REDIRECT, useValue: redirect },
-        { provide: LeanScopeAuthService, useValue: { signedIn: () => false } },
+        { provide: LeanScopeAuthService, useValue: { signedIn: () => signedIn, email: () => 'anna.berg@example.com' } },
       ],
     });
+    TestBed.inject(LeanScopeLaunch).locate(search);
     const fixture = TestBed.createComponent(SessionConnectPage);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
@@ -66,6 +68,19 @@ describe('SessionConnectPage', () => {
     expect(field.value).toBe(TOKEN);
     expect(el.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(false);
     expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it('says where apps are normally opened, unless it was opened for an app', async () => {
+    const { el } = await setup(status(200));
+    expect(el.querySelector('.direct')!.textContent).toContain('aus LeanScope heraus geöffnet');
+    TestBed.resetTestingModule();
+    const launched = await setup(status(200), 'de', { search: '?repo=7&app=an-app&variant=token' });
+    expect(launched.el.querySelector('.direct')).toBeNull();
+  });
+
+  it('lets a signed-in user sign out', async () => {
+    const { el } = await setup(status(200), 'de', { signedIn: true });
+    expect(el.querySelector('ls-account-menu .sign-out')).not.toBeNull();
   });
 
   it('asks for a token when there is none', async () => {

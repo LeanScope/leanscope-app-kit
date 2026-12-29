@@ -126,7 +126,7 @@ export function describeEnv(env = readAppEnv()) {
   if (!existsSync(ENV_FILE)) {
     return set.length
       ? `No .env: values from the environment: ${set.join(', ')}.`
-      : 'No .env yet: copy .env.example to .env and fill in your choreo guid, repository id and the login values.';
+      : 'No .env yet: copy .env.example to .env and fill in the login values.';
   }
   return `Values from .env: ${set.length ? set.join(', ') : 'none set'}.`;
 }

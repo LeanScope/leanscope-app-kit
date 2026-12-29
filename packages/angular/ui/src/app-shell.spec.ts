@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import {
+  type AppAddress,
   LEANSCOPE_CONFIG,
   LEANSCOPE_FRAMED,
   LEANSCOPE_REDIRECT,
@@ -30,7 +31,7 @@ function setup({ framed = false, email = 'anna.berg@example.com' as string | nul
     email: () => email ?? '',
     signOut: vi.fn(),
   };
-  const launch = { forget: vi.fn() };
+  const launch = { forget: vi.fn(), address: signal<AppAddress | null>(null) };
   const redirect = vi.fn();
   TestBed.configureTestingModule({
     providers: [
@@ -83,6 +84,22 @@ describe('AppShell', () => {
     el.querySelector<HTMLButtonElement>('[aria-label="Aufzeichnung schließen"]')!.click();
     expect(calls).toEqual(['up', 'remove']);
     expect(el.querySelector('[aria-current=page]')?.textContent).toContain('Sitzung 3');
+  });
+
+  it('Home, the logo and a crumb to the start keep the open app, and Home does what the page says', async () => {
+    const { context, launch } = setup();
+    context.crumbs.set([{ label: 'Gruppendiskussion', link: '/' }, { label: 'Leitfaden' }]);
+    const { fixture, el } = await render();
+    const links = () => [...el.querySelectorAll<HTMLAnchorElement>('.logo, .breadcrumb a')].map((a) => a.getAttribute('href'));
+    expect(links()).toEqual(['/', '/', '/']);
+    launch.address.set({ repositoryId: 7, app: 'an-app', choreo: 'a-task', supportMode: 'dev' });
+    await fixture.whenStable();
+    expect(new Set(links())).toEqual(new Set(['/?repo=7&app=an-app&supportMode=dev']));
+
+    const home = vi.fn();
+    context.home.set(home);
+    el.querySelector<HTMLAnchorElement>('.breadcrumb a')!.click();
+    expect(home).toHaveBeenCalledOnce();
   });
 
   it('steps aside inside a host’s iframe: only the page', async () => {
