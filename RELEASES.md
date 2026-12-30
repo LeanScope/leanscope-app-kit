@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.0.0-rc.16 — 2026-12-30
+
+- **The page no longer moves when dragged past its edge**, on a phone or with a trackpad: `styles/tokens`
+  sets `overscroll-behavior: none` for both directions (it was the sideways one only). Pulling down on
+  a phone no longer reloads the page either.
+
 ## 1.0.0-rc.15 — 2026-12-30
 
 - **The session countdown no longer stops at 0:00 while the session runs.** Launching an app again restarts
