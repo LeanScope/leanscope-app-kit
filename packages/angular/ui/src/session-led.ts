@@ -57,7 +57,7 @@ import { SessionDonut } from './session-donut';
             <span>{{ countdown }}</span>
           </span>
         }
-        @if (handoff(); as handoff) {
+        @if (!qrFailed() && handoff(); as handoff) {
           <span class="handoff">
             @if (qr()?.url === handoff.url) {
               <img class="qr" [src]="qr()!.src" width="132" height="132" [alt]="text.qrAlt" />
@@ -195,6 +195,9 @@ export class SessionLed {
   /** The QR code of the last handoff link, as an image source; drawn once per link. */
   protected readonly qr = signal<{ url: string; src: string } | null>(null);
 
+  /** The code could not be drawn (e.g. no `qrcode` installed): the tip leaves it out. */
+  protected readonly qrFailed = signal(false);
+
   constructor() {
     inject(DestroyRef).onDestroy(() => clearInterval(this.timer));
   }
@@ -215,13 +218,15 @@ export class SessionLed {
     if (!url || this.qr()?.url === url) return;
     try {
       // Loaded on first hover, so the QR library stays out of the initial bundle.
-      const { toString } = await import('qrcode');
+      const { toString } = qrLibraryOf(await import('qrcode'));
       const svg = await toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
       if (this.handoff()?.url === url) {
         this.qr.set({ url, src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` });
       }
-    } catch {
+    } catch (error) {
       // No QR code; the countdown still shows.
+      this.qrFailed.set(true);
+      console.warn('[ls-session-led] The QR code could not be drawn.', error);
     }
   }
 
@@ -263,6 +268,16 @@ const TEXT = {
     endsIn: 'Sitzung endet in',
   },
 } as const;
+
+/**
+ * `qrcode` is a CommonJS package: depending on the bundler, `import()` has its functions as named
+ * exports, or (Angular's production build) only on `default`.
+ */
+export function qrLibraryOf(module: QrLibrary | { default: QrLibrary }): QrLibrary {
+  return 'default' in module ? module.default : module;
+}
+
+type QrLibrary = Pick<typeof import('qrcode'), 'toString'>;
 
 /**
  * Shift+click means "new window" to the browser, and a `window.open()` from that click inherits

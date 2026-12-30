@@ -8,7 +8,7 @@ import { ShellContext } from './shell-context';
 
 /**
  * The application shell: a header with the brand's logo, a breadcrumb, the session's light, the
- * account and the LeanScope logo, and the page below it.
+ * LeanScope logo and the account, and the page below it.
  *
  * It is one parent route; its children are the pages:
  *
@@ -75,10 +75,10 @@ import { ShellContext } from './shell-context';
               [appVersion]="status.appVersion ?? null"
             />
           }
-          <ls-account-menu />
           <a class="leanscope" href="https://www.leanscope.ai" target="_blank" rel="noopener" title="Built on LeanScope">
             <img src="leanscope-logo.svg" alt="LeanScope" />
           </a>
+          <ls-account-menu />
         </div>
       </header>
     }

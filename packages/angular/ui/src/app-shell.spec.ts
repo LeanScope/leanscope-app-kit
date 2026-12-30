@@ -54,7 +54,7 @@ async function render() {
 }
 
 describe('AppShell', () => {
-  it('shows logo, breadcrumb, and at its right end the light, the account and LeanScope', async () => {
+  it('shows logo, breadcrumb, and at its right end the light, LeanScope and the account', async () => {
     const { context } = setup();
     context.crumbs.set([{ label: 'Gruppendiskussion', link: '/' }, { label: 'Leitfaden' }]);
     context.status.set({ state: 'ready', label: 'Bereit' });
@@ -63,8 +63,8 @@ describe('AppShell', () => {
     expect(crumbs).toEqual(['Home', 'Gruppendiskussion', 'Leitfaden']);
     expect([...el.querySelector('.end')!.children].map((c) => c.localName)).toEqual([
       'ls-session-light',
-      'ls-account-menu',
       'a',
+      'ls-account-menu',
     ]);
     const link = el.querySelector<HTMLAnchorElement>('a.leanscope')!;
     expect(link.href).toBe('https://www.leanscope.ai/');

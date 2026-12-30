@@ -40,7 +40,7 @@ const PICTURE_SIZE = 72;
       height: var(--avatar-size, 2.25rem);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-pill);
-      background: var(--color-accent-soft);
+      background: var(--color-surface);
       color: var(--color-text);
       /* Two letters fit whatever the size. */
       font-size: calc(var(--avatar-size, 2.25rem) / 3);

@@ -1,5 +1,14 @@
 # Release notes
 
+## 1.0.0-rc.14 — 2026-12-30
+
+- **The session light's hover tip shows its QR code again.** In production builds it was an empty
+  square. When the code cannot be drawn, the tip leaves it out and the console says why.
+- **The account is the right-most item of the top bar**, after the LeanScope logo, and its picture is
+  smaller (70 %). `ls-user-avatar` has a white ground (`--color-surface`).
+- **No swipe back**: `styles/tokens` sets `overscroll-behavior-x: none` on the page, so a sideways swipe
+  on a trackpad no longer leaves the app.
+
 ## 1.0.0-rc.13 — 2026-12-29
 
 - **A comment names its author.** `LeanScopeSessionService.addComment()` sends the signed-in user's

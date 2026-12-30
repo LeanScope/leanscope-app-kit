@@ -60,6 +60,8 @@ let nextId = 0;
   `,
   styles: `
     :host {
+      /* Smaller than the LeanScope logo beside it. */
+      --avatar-size: 1.575rem;
       position: relative;
       display: inline-flex;
       flex: none;
