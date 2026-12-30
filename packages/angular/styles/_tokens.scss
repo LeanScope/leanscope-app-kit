@@ -154,11 +154,12 @@
   --ls-danger: var(--color-danger);
 }
 
-// No swipe back or forward: a sideways swipe on a trackpad pans within the app (a timeline, a wide
-// table), and at its end the browser must not leave the page. On the root it holds for the window.
+// The page stands still: dragged past its edge it neither slides and springs back, nor reloads (pull
+// down on a phone), nor goes back in the history (a sideways swipe on a trackpad). Lists and panels
+// inside scroll as usual; at their end the page does not move along. On the root it holds for the window.
 html,
 body {
-  overscroll-behavior-x: none;
+  overscroll-behavior: none;
 }
 
 // `ls-section-bar` in a view transition: only its live image shows, so the pill of its tabs slides
