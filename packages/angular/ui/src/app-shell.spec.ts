@@ -22,6 +22,8 @@ const sessionOf = (token: string | null, version: string) =>
     diagnosticsUrl: signal(null),
     serverVersion: signal(version),
     expiresAt: signal(null),
+    deadlineKnown: signal(true),
+    state: signal('working'),
     startedAt: signal(null),
   }) as unknown as LeanScopeSessionService;
 

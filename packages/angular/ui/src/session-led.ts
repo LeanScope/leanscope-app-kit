@@ -174,9 +174,11 @@ export class SessionLed {
       .join(' · ');
   });
 
-  /** Hover: how long the session still runs. */
+  /** Hover: how long the session still runs; nothing once it is over, or while that is unknown. */
   protected readonly countdown = computed(() => {
-    if (!this.hovered() || this.shift() || !this.shown().session()) return null;
+    const shown = this.shown();
+    if (!this.hovered() || this.shift() || !shown.session() || !shown.deadlineKnown()) return null;
+    if (shown.state() === 'ended' || shown.state() === 'error') return null;
     const left = formatSessionCountdown(this.shown().expiresAt(), this.now());
     return left === null ? this.text.noLimit : `${this.text.endsIn} ${left}`;
   });

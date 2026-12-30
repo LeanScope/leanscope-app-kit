@@ -1,5 +1,16 @@
 # Release notes
 
+## 1.0.0-rc.15 — 2026-12-30
+
+- **The session countdown no longer stops at 0:00 while the session runs.** Launching an app again restarts
+  its session's clock; `LeanScopeSessionService` now follows the server's `deadline` frame (agent server 0.226.0).
+- **At the deadline the service asks the server.** A restarted deadline is taken up, and an end the page
+  missed (e.g. while the device slept) sets `state` to `ended`. With an older server the countdown disappears.
+- **`LeanScopeSessionService.deadlineKnown`**: whether `expiresAt` is what the server enforces. The session
+  light shows a countdown, or "without a time limit", only then, and none once the session is over.
+  A test that replaces the service for `lsSessionLed` needs `deadlineKnown` and `state`.
+- `@leanscope/app-kit-utils` is unchanged; it carries the same version.
+
 ## 1.0.0-rc.14 — 2026-12-30
 
 - **The session light's hover tip shows its QR code again.** In production builds it was an empty

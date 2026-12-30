@@ -337,6 +337,17 @@ export interface GateFrame {
   state: 'waiting' | 'open' | string;
 }
 
+/**
+ * `deadline` frame: launching the app again restarted the running session's clock. Same values as
+ * `GET …/config` has from then on; also replayed on connect. Older servers send none.
+ */
+export interface DeadlineFrame {
+  /** When the session ends on its own (ISO-8601). */
+  expiresAt: string;
+  /** When the span `expiresAt` ends began (ISO-8601). */
+  startedAt?: string;
+}
+
 /** `session_ending` frame. */
 export interface SessionEndingFrame {
   reason: EndReason;
