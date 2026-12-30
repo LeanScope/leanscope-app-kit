@@ -154,6 +154,13 @@
   --ls-danger: var(--color-danger);
 }
 
+// No swipe back or forward: a sideways swipe on a trackpad pans within the app (a timeline, a wide
+// table), and at its end the browser must not leave the page. On the root it holds for the window.
+html,
+body {
+  overscroll-behavior-x: none;
+}
+
 // `ls-section-bar` in a view transition: only its live image shows, so the pill of its tabs slides
 // instead of standing still in a snapshot.
 ::view-transition-old(ls-section-bar) {
