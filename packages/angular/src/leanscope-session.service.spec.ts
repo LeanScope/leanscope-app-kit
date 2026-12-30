@@ -509,6 +509,97 @@ describe('LeanScopeSessionService', () => {
     expect(service.expiresAt()).toBeNull();
   });
 
+  describe('the deadline', () => {
+    const NOW = Date.parse('2030-01-01T00:00:00Z');
+    const at = (minutes: number) => new Date(NOW + minutes * 60_000).toISOString();
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: NOW });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    /** A running session whose `/config` answers what `answer` gives, counted in `reads`. */
+    async function running(answer: () => Response | Promise<Response>) {
+      const server = fakeServer();
+      const base = server.fetchFn.getMockImplementation()!;
+      const config = vi.fn(answer);
+      server.fetchFn.mockImplementation(async (input, init) =>
+        String(input) === `${CONTROLLER}/config` ? config() : base(input, init),
+      );
+      const { service } = setup(server);
+      await service.start();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(config).toHaveBeenCalledTimes(1);
+      return { server, service, config };
+    }
+
+    it('follows a `deadline` frame, and does not ask at the old deadline', async () => {
+      const { server, service, config } = await running(() => json({ expiresAt: at(10), startedAt: at(0) }));
+      expect(service.deadlineKnown()).toBe(true);
+      server.emit('deadline', { expiresAt: at(15), startedAt: at(5) });
+      await vi.advanceTimersByTimeAsync(11 * 60_000);
+      expect(service.expiresAt()).toBe(at(15));
+      expect(service.startedAt()).toBe(at(5));
+      expect(config).toHaveBeenCalledTimes(1);
+      service.stop();
+    });
+
+    it('takes up a restarted deadline when the old one passes', async () => {
+      let expiresAt = at(10);
+      const { service } = await running(() => json({ expiresAt, startedAt: at(0) }));
+      expiresAt = at(30);
+      await vi.advanceTimersByTimeAsync(10 * 60_000 + 3_000);
+      expect(service.expiresAt()).toBe(at(30));
+      expect(service.deadlineKnown()).toBe(true);
+      expect(service.state()).toBe('working');
+      service.stop();
+    });
+
+    it('notices an end it was not told about', async () => {
+      let ended = false;
+      const { service } = await running(() =>
+        ended
+          ? json({ error: { code: 'session-ended', message: 'over', endReason: 'expired' } }, 410)
+          : json({ expiresAt: at(10) }),
+      );
+      ended = true;
+      await vi.advanceTimersByTimeAsync(10 * 60_000 + 3_000);
+      expect(service.state()).toBe('ended');
+      expect(service.endReason()).toBe('expired');
+    });
+
+    it('asks again when the server cannot be reached at first', async () => {
+      let answer: () => Response = () => json({ expiresAt: at(10) });
+      const { service } = await running(() => answer());
+      answer = () => {
+        throw new Error('offline');
+      };
+      await vi.advanceTimersByTimeAsync(10 * 60_000 + 3_000);
+      expect(service.state()).toBe('working');
+      answer = () => json({ error: { code: 'session-ended', message: 'over', endReason: 'expired' } }, 410);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(service.state()).toBe('ended');
+    });
+
+    it('no longer knows a deadline the session outlives, and stops asking', async () => {
+      const { service, config } = await running(() => json({ expiresAt: at(10) }));
+      await vi.advanceTimersByTimeAsync(10 * 60_000 + 3_000);
+      expect(service.state()).toBe('working');
+      expect(service.expiresAt()).toBeNull();
+      expect(service.deadlineKnown()).toBe(false);
+      await vi.advanceTimersByTimeAsync(60 * 60_000);
+      expect(config).toHaveBeenCalledTimes(1 + 3);
+      service.stop();
+    });
+
+    it('asks nothing once stopped', async () => {
+      const { service, config } = await running(() => json({ expiresAt: at(10) }));
+      service.stop();
+      await vi.advanceTimersByTimeAsync(60 * 60_000);
+      expect(config).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('keeps an error frame as a notice the user can dismiss', async () => {
     const { server, service } = setup();
     await service.start();

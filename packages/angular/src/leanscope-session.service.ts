@@ -7,6 +7,7 @@ import type {
   SessionTheme,
   ActorsFrame,
   EndReason,
+  DeadlineFrame,
   GateFrame,
   HistoryResponse,
   MoveResult,
@@ -96,6 +97,7 @@ export class LeanScopeSessionService {
   private readonly _notice = signal<string | null>(null);
   private readonly _expiresAt = signal<string | null>(null);
   private readonly _startedAt = signal<string | null>(null);
+  private readonly _deadlineKnown = signal(false);
   private readonly _serverVersion = signal<string | null>(null);
   private readonly _uploads = signal<Record<string, UploadState>>({});
   private readonly _actors = signal<ActorRef[]>([]);
@@ -125,10 +127,15 @@ export class LeanScopeSessionService {
    * The same message is in `error`; this one the user can dismiss (`dismissNotice`).
    */
   readonly notice = this._notice.asReadonly();
-  /** When the session ends on its own (ISO-8601, from `GET …/config`); null: no limit or unknown. */
+  /** When the session ends on its own (ISO-8601); null: no limit, or unknown (see `deadlineKnown`). */
   readonly expiresAt = this._expiresAt.asReadonly();
   /** When the span `expiresAt` ends began (ISO-8601); null when unknown (older agent server). */
   readonly startedAt = this._startedAt.asReadonly();
+  /**
+   * Whether `expiresAt` is what the server enforces. False until it was read, and once it passed
+   * while the session kept running (an older server does not report a restarted deadline).
+   */
+  readonly deadlineKnown = this._deadlineKnown.asReadonly();
   /** The running agent server's version (`GET <agentServerUrl>/`); null until known. */
   readonly serverVersion = this._serverVersion.asReadonly();
   /** The agent server UI's page with this session's server log; null without `agentUiUrl`. */
@@ -181,6 +188,7 @@ export class LeanScopeSessionService {
   private run = 0;
   private refreshing: Promise<void> | null = null;
   private refreshAgain = false;
+  private deadlineTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
    * Creates a session and follows it. Stops a running one first. Without a choreo in `overrides`
@@ -547,6 +555,8 @@ export class LeanScopeSessionService {
     this._notice.set(null);
     this._expiresAt.set(null);
     this._startedAt.set(null);
+    this._deadlineKnown.set(false);
+    clearTimeout(this.deadlineTimer);
     this._uploads.set({});
     this._actors.set([]);
     this._choreoStack.set([]);
@@ -635,6 +645,11 @@ export class LeanScopeSessionService {
         const { state } = frame.data as GateFrame;
         if (state === 'waiting' && this._state() === 'working') this._state.set('waiting');
         if (state === 'open' && this._state() === 'waiting') this._state.set('working');
+        break;
+      }
+      case 'deadline': {
+        const deadline = frame.data as DeadlineFrame | null;
+        if (typeof deadline?.expiresAt === 'string') this.takeDeadline(deadline);
         break;
       }
       case 'choreo':
@@ -809,11 +824,72 @@ export class LeanScopeSessionService {
       const res = await this.fetch(`${controllerUrl}/config`);
       if (!res.ok || run !== this.run) return;
       const config = (await res.json()) as SessionConfigResponse;
-      if (run !== this.run) return;
-      this._expiresAt.set(config.expiresAt ?? null);
-      this._startedAt.set(config.expiresAt ? (config.startedAt ?? null) : null);
+      // A `deadline` frame that came first is newer than this read.
+      if (run === this.run && !this._deadlineKnown()) this.takeDeadline(config);
     } catch {
       // No deadline shown.
+    }
+  }
+
+  /** The deadline as the server reports it; once it passes, the server is asked what happened. */
+  private takeDeadline({ expiresAt, startedAt }: SessionConfigResponse): void {
+    if (!this.isActive()) return;
+    clearTimeout(this.deadlineTimer);
+    this._expiresAt.set(expiresAt ?? null);
+    this._startedAt.set(expiresAt ? (startedAt ?? null) : null);
+    this._deadlineKnown.set(true);
+    const deadline = Date.parse(expiresAt ?? '');
+    if (!Number.isNaN(deadline)) this.watchDeadline(deadline + DEADLINE_GRACE_MS);
+  }
+
+  private watchDeadline(at: number): void {
+    const run = this.run;
+    const wait = Math.min(Math.max(0, at - Date.now()), MAX_TIMER_MS);
+    this.deadlineTimer = setTimeout(() => {
+      // A deadline further away than one timer can wait: go on waiting.
+      if (Date.now() < at) this.watchDeadline(at);
+      else void this.checkDeadline(run, DEADLINE_CHECKS);
+    }, wait);
+  }
+
+  /**
+   * The deadline passed and no frame said the session ended: its clock was restarted, or the end
+   * was missed (the device slept, the stream died silently). `GET …/config` tells which. Asked a
+   * few times, as the server may still be ending the session, or the network just be back.
+   */
+  private async checkDeadline(run: number, checksLeft: number): Promise<void> {
+    const session = this._session();
+    const passed = this._expiresAt();
+    // Settled meanwhile: stopped, ended, or a `deadline` frame brought the new deadline.
+    const settled = () =>
+      run !== this.run || !this.isActive() || (this._deadlineKnown() && this._expiresAt() !== passed);
+    if (!session || settled()) return;
+    try {
+      const res = await this.fetch(`${session.controllerUrl}/config`);
+      if (res.status === 410 || res.status === 404) {
+        const ended = await endedFrom(res);
+        if (!settled()) this.end(ended?.endReason ?? 'connection-closed', ended?.endError);
+        return;
+      }
+      if (res.ok) {
+        const config = (await res.json()) as SessionConfigResponse;
+        if (settled()) return;
+        if (!config.expiresAt || Date.parse(config.expiresAt) > Date.now()) {
+          this.takeDeadline(config);
+          return;
+        }
+        await this.refreshPending();
+      }
+    } catch {
+      // Not reachable right now: asked again below.
+    }
+    if (settled()) return;
+    // The session outlives the deadline it reports: no countdown is better than a wrong one.
+    this._expiresAt.set(null);
+    this._startedAt.set(null);
+    this._deadlineKnown.set(false);
+    if (checksLeft > 1) {
+      this.deadlineTimer = setTimeout(() => void this.checkDeadline(run, checksLeft - 1), DEADLINE_RECHECK_MS);
     }
   }
 
@@ -865,6 +941,7 @@ export class LeanScopeSessionService {
   }
 
   private end(reason: EndReason, error?: SessionFailure | null): void {
+    clearTimeout(this.deadlineTimer);
     this._endReason.set(reason);
     this._endError.set(error ?? null);
     this._pendingQuestion.set(null);
@@ -873,6 +950,7 @@ export class LeanScopeSessionService {
   }
 
   private fail(message: string): void {
+    clearTimeout(this.deadlineTimer);
     this._error.set(message);
     this._state.set('error');
     this.abort?.abort();
@@ -903,6 +981,14 @@ async function errorCode(res: Response): Promise<string | undefined> {
 }
 
 /** The error codes of the move route itself: a 404 with one of them is no missing route. */
+/** How long after its deadline a session may take to say it ended, before the server is asked. */
+const DEADLINE_GRACE_MS = 3_000;
+/** How often the server is asked what became of a session past its deadline, and how far apart. */
+const DEADLINE_CHECKS = 3;
+const DEADLINE_RECHECK_MS = 10_000;
+/** The longest a single `setTimeout` can wait (about 24.8 days). */
+const MAX_TIMER_MS = 2 ** 31 - 1;
+
 const MOVE_CODES = ['not-offered-by-entry', 'ambiguous-ref', 'precondition-open'];
 
 async function createErrorMessage(res: Response): Promise<string> {
